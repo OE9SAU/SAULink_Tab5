@@ -5,7 +5,7 @@ Stand 7. Dezember 2026.
 | Prüfung | Ergebnis |
 |---|---|
 | ESP32-P4-Compile und Link | Bestanden mit Arduino CLI 1.3.1, Arduino-ESP32 3.3.2, RISC-V-Toolchain 14.2.0 und ESP-IDF v5.5.1-255-g07e9bf4970. Alle eingebundenen Firmwarebibliotheken wurden für das M5Tab5-Ziel übersetzt und gelinkt. |
-| Grösse | App-BIN 1.915.568 Bytes. 29 % des 6.553.600-Byte-App-Slots. Statische globale Variablen gemäss Build 50.616 Bytes. |
+| Grösse | App-BIN 1.917.360 Bytes. 29 % des 6.553.600-Byte-App-Slots. Statische globale Variablen gemäss Build 50.616 Bytes. |
 | Firmware-Image | Esptool 5.1.0 erkennt Bootloader und App als ESP32-P4 und validiert beide Checksummen und Image-Hashes. Das 16-MiB-Image enthält bytegleich Bootloader bei 0x2000, Partitionstabelle bei 0x8000, OTA-Metadaten bei 0xE000 und App bei 0x10000. |
 | Reflector-Protokoll | Bestanden gegen SVXReflector 24.02. HMAC-Authentifizierung und Ablehnung eines falschen Schlüssels, UDP-Anmeldung, Monitor-Ereignis auf nicht ausgewählter TG, Talkgroup-Wechsel, Opus-Empfang, Sprecher und Last Heard, Audio-Flush, Clientwechsel und Wiederverbindung. |
 | RemoteTrx | Bestanden gegen RemoteTrx 24.02. Versionsabgleich 2.8, Challenge, Opus in beide Richtungen über zwei lokale UDP-PCM-Anschlüsse, Sendersteuerung und DTMF-Nachricht an den Dienst. |

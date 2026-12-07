@@ -29,14 +29,18 @@ uint32_t shownRevision = UINT32_MAX;
 bool displayedTx = false, displayedUsable = false;
 bool paletteDark = true;
 Profile draft;
-constexpr uint32_t Accent = 0x087E74;
+constexpr uint32_t Accent = 0x245580;
 constexpr uint32_t Red = 0xB62543;
 constexpr uint32_t InkWhite = 0xFFFFFF;
 
-uint32_t bg() { return paletteDark ? 0x10191E : 0xEEF4F3; }
-uint32_t surface() { return paletteDark ? 0x1C2A30 : 0xFFFFFF; }
-uint32_t fg() { return paletteDark ? 0xF0F8F8 : 0x15282F; }
-uint32_t muted() { return paletteDark ? 0xB3CBCE : 0x446066; }
+uint32_t bg() { return paletteDark ? 0x111923 : 0xF1F5FA; }
+uint32_t surface() { return paletteDark ? 0x192635 : 0xFFFFFF; }
+uint32_t fg() { return paletteDark ? 0xEDF3FA : 0x172741; }
+uint32_t muted() { return paletteDark ? 0xAEC3DB : 0x506886; }
+
+uint32_t header() { return paletteDark ? 0x162235 : InkWhite; }
+uint32_t line() { return paletteDark ? 0x30465F : 0xD5E0ED; }
+uint32_t highlight() { return paletteDark ? 0x67BDFF : 0x135EA2; }
 
 void textStyle(lv_obj_t* object, uint32_t color, const lv_font_t* font = &lv_font_montserrat_20) {
     lv_obj_set_style_text_color(object, lv_color_hex(color), 0);
@@ -78,6 +82,15 @@ void reset(unsigned next, const char* title) {
     boxStyle(root, bg());
     lv_obj_set_style_radius(root, 0, 0);
     lv_obj_remove_flag(root, LV_OBJ_FLAG_SCROLLABLE);
+    auto* top = lv_obj_create(root);
+    boxStyle(top, header());
+    lv_obj_set_size(top, 1280, 77);
+    lv_obj_set_style_radius(top, 0, 0);
+    lv_obj_set_style_border_color(top, lv_color_hex(line()), 0);
+    lv_obj_set_style_border_width(top, 1, 0);
+    lv_obj_set_style_border_side(top, LV_BORDER_SIDE_BOTTOM, 0);
+    lv_obj_remove_flag(top, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_remove_flag(top, LV_OBJ_FLAG_CLICKABLE);
     label(root, "SAULink Tab5", 28, 19, fg(), &lv_font_montserrat_36);
     label(root, title, 290, 29, muted());
     feedback = label(root, "", 30, 686, muted(), &lv_font_montserrat_16);
@@ -245,18 +258,48 @@ lv_obj_t* card(const char* name, int x, int y, int w, int h) {
     lv_obj_set_pos(panel, x, y);
     lv_obj_set_size(panel, w, h);
     lv_obj_remove_flag(panel, LV_OBJ_FLAG_SCROLLABLE);
-    label(panel, name, 17, 12, muted(), &lv_font_montserrat_16);
+    lv_obj_set_style_radius(panel, 10, 0);
+    lv_obj_set_style_clip_corner(panel, true, 0);
+    auto* heading = lv_obj_create(panel);
+    boxStyle(heading, 0x233853);
+    lv_obj_set_style_radius(heading, 0, 0);
+    lv_obj_set_size(heading, w, 37);
+    lv_obj_remove_flag(heading, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_remove_flag(heading, LV_OBJ_FLAG_CLICKABLE);
+    label(heading, name, 17, 10, InkWhite, &lv_font_montserrat_16);
     return panel;
 }
 lv_obj_t* scrollingList(lv_obj_t* parent, int width) {
-    auto* scroll = lv_obj_create(parent);
-    lv_obj_remove_style_all(scroll);
-    lv_obj_set_pos(scroll, 15, 39);
-    lv_obj_set_size(scroll, width - 30, 215);
-    lv_obj_set_scroll_dir(scroll, LV_DIR_VER);
-    auto* content = label(scroll, "", 0, 0, fg());
-    lv_obj_set_width(content, width - 45);
-    return content;
+    auto* table = lv_table_create(parent);
+    lv_obj_set_pos(table, 0, 38);
+    lv_obj_set_size(table, width, 237);
+    lv_obj_set_scroll_dir(table, LV_DIR_VER);
+    boxStyle(table, surface());
+    lv_obj_set_style_radius(table, 0, 0);
+    lv_obj_set_style_bg_color(table, lv_color_hex(surface()), LV_PART_ITEMS);
+    lv_obj_set_style_border_color(table, lv_color_hex(line()), LV_PART_ITEMS);
+    lv_obj_set_style_border_width(table, 1, LV_PART_ITEMS);
+    lv_obj_set_style_border_side(table, LV_BORDER_SIDE_BOTTOM, LV_PART_ITEMS);
+    lv_obj_set_style_text_color(table, lv_color_hex(highlight()), LV_PART_ITEMS);
+    lv_obj_set_style_text_font(table, &lv_font_montserrat_16, LV_PART_ITEMS);
+    lv_obj_set_style_pad_hor(table, 17, LV_PART_ITEMS);
+    lv_obj_set_style_pad_ver(table, 11, LV_PART_ITEMS);
+    lv_table_set_column_count(table, 1);
+    lv_table_set_column_width(table, 0, width);
+    return table;
+}
+void updateRows(lv_obj_t* table, const auto& entries, bool remote) {
+    if (remote || entries.empty()) {
+        lv_table_set_row_count(table, 1);
+        lv_table_set_cell_value(table, 0, 0, remote ? "Nur Reflector V2" : "-");
+        return;
+    }
+    lv_table_set_row_count(table, entries.size());
+    unsigned row = 0;
+    for (const auto& entry : entries) {
+        lv_table_set_cell_value(table, row, 0, entry.c_str());
+        lv_table_set_cell_ctrl(table, row++, 0, LV_TABLE_CELL_CTRL_TEXT_CROP);
+    }
 }
 void slider(const char* title, int x, int position, int max, bool volume) {
     label(root, title, x, 606, muted(), &lv_font_montserrat_16);
@@ -361,12 +404,10 @@ void refresh(const Profile& profile, const Link& link, bool tx, bool usable, int
         if (!current.empty() && link.currentSpeakerGroup())
             current += " / TG " + std::to_string(link.currentSpeakerGroup());
         lv_label_set_text(speakerStatus, current.empty() ? "-" : current.c_str());
-        std::string text;
-        for (const auto& entry : link.clients()) text += entry + '\n';
-        lv_label_set_text(clientList, profile.remote ? "Nur Reflector V2" : text.empty() ? "-" : text.c_str());
-        text.clear();
-        for (const auto& entry : link.lastHeard()) text += entry + '\n';
-        lv_label_set_text(heardList, profile.remote ? "Nur Reflector V2" : text.empty() ? "-" : text.c_str());
+        lv_obj_set_style_text_color(linkStatus, lv_color_hex(link.ready() ?
+                                    (paletteDark ? 0x67D995 : 0x147042) : muted()), 0);
+        updateRows(clientList, link.clients(), profile.remote);
+        updateRows(heardList, link.lastHeard(), profile.remote);
     }
     if (!profile.remote) {
         const String group = "TG " + String(profile.tg);
