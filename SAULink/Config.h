@@ -1,0 +1,19 @@
+#pragma once
+#include <Arduino.h>
+#include <Preferences.h>
+#include <vector>
+
+struct Profile {
+    String ssid, password, host, call, key, monitors;
+    uint16_t port = 5300;
+    uint32_t tg = 2329;
+    uint8_t volume = 96, gain = 100;
+    bool remote = false, dark = true, extPtt = false;
+};
+constexpr unsigned ProfileCount = 4;
+bool parseNumber(const char* input, uint32_t max, uint32_t& value);
+bool parseMonitors(const char* input, std::vector<uint32_t>& groups);
+Profile loadProfile(unsigned index);
+bool saveProfile(unsigned index, const Profile& profile);
+unsigned activeProfile();
+bool selectProfile(unsigned index);

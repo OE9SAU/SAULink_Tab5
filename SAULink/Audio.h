@@ -1,0 +1,32 @@
+#pragma once
+#include <M5Unified.h>
+#include <SAULinkOpus.h>
+#include <functional>
+#include <array>
+#include <deque>
+
+class Audio {
+    static constexpr unsigned Rate = 16000;
+    static constexpr unsigned Frame = Rate / 50;
+    using Samples = std::array<int16_t, Rate * 120 / 1000>;
+    struct Decoded { Samples pcm; unsigned size; };
+    OpusEncoder* encoder = nullptr;
+    OpusDecoder* decoder = nullptr;
+    std::array<int16_t, Frame> mic{};
+    std::array<Samples, 3> speaker{};
+    std::deque<Decoded> receiveQueue;
+    unsigned speakerSlot = 0, digitSamples = 0;
+    int row = 0, column = 0;
+    bool toneOnly = false;
+    bool recording = false, tx = false, microphone = false, playback = false;
+    void encode();
+public:
+    std::function<void(const uint8_t*, size_t)> send;
+    bool begin();
+    bool transmit(bool enable);
+    void receive(const uint8_t* data, size_t size);
+    void endReceive();
+    void poll();
+    void dtmf(char digit);
+    unsigned gain = 100;
+};

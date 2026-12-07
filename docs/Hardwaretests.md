@@ -1,0 +1,16 @@
+# Ausstehende Hardwaretests
+
+Alle folgenden Prüfungen sind **offen**. Das Buildziel ist für den ESP32-P4 verifiziert, im Buildsystem war kein Tab5 per USB angeschlossen. Hosttests prüfen das Funkprotokoll ohne Display, Touch, Akku oder Audioelektronik.
+
+| Test | Durchführung und Abnahme |
+|---|---|
+| Erstflash und Boot | Gemergtes Image über USB nach 0x0 flashen. P4-Chip und Flashgrösse per Esptool prüfen. Bootlog auf Fehler bei PSRAM, SDIO und Watchdog prüfen. Kaltstart und Neustart je fünfmal wiederholen. |
+| Displayrevisionen | Auf ILI9881C- und ST7123-Tab5, sofern verfügbar, 1280 × 720, native Rotation, Farben und Touch in allen Ecken prüfen. Dark/Light, Tastatur und Scrollen in Clientlisten prüfen. |
+| C6-WLAN und DNS | Mit werkseitiger C6-Firmware prüfen. Verbinden, AP aus/ein, DHCP-Wechsel, falsches Passwort, DNS- und IPv4-Ziel testen. Nach Wiederverbindung darf PTT nur nach erneuter Betätigung senden. |
+| Reflector V2 | Gegen Betreiberinstanz anmelden. Falschen AUTH_KEY und V3-only-Server prüfen. TG 2329 wählen, überwachte TG aktivieren, zu dieser wechseln, aktuelle Sprecher, Last Heard und Clientwechsel nachvollziehen. |
+| RemoteTrx 2.8 | Mit realem NetUplink und OPUS RX/TX in beide Richtungen abhören. Touch-PTT, DTMF, TX-Nachlauf und Verhalten bei Verbindungsabbruch messen. |
+| Audio | Internes Mikrofon, Lautsprecher, Wiedergabe unter WLAN-Verlust, Umschalten von RX auf TX sowie Pegelregler prüfen. Sprachqualität, Clipping, Aussetzer und Ende-zu-Ende-Latenz dokumentieren. |
+| PTT | Touch loslassen, Taste verlassen, Seitenwechsel, 60-s-Limit und mechanisch prellenden Grove-Taster prüfen. Mit gehaltenem Taster WLAN und Server aus- und einschalten. |
+| Akku | Messung im Akku- und USB-Betrieb, Anzeige leer/voll, Laden und Verhalten nach Standby prüfen. |
+| OTA | Gültige App-BIN installieren, Profilpersistenz kontrollieren. Falsche Prüfsumme, fehlendes NTP, Zertifikatsfehler und Stromverlust beim Download prüfen. Neuen Bootfehler provozieren und Rollback der unveränderten Altpartition verifizieren. |
+| Dauerbetrieb | 8 Stunden Empfangsbereitschaft und ca. 100 PTT-Wechsel. Heap/Stack, Jitter, Lautsprecher, Last Heard und Reconnect beobachten. |

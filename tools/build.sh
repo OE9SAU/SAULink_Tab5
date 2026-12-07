@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+root="$PWD"
+cli="${ARDUINO_CLI:-arduino-cli}"
+deps="${SAULINK_DEPS:-$root/.deps}"
+out="${SAULINK_BUILD:-$root/build}"
+mkdir -p "$deps" "$out"
+fetch() {
+    local name="$1" repository="$2" tag="$3" commit="$4"
+    if [[ ! -d "$deps/$name/.git" ]]; then
+        git clone --depth 1 --branch "$tag" "$repository" "$deps/$name"
+    fi
+    test "$(git -C "$deps/$name" rev-parse HEAD)" = "$commit"
+}
+fetch M5Unified https://github.com/m5stack/M5Unified.git 0.2.11 28c6a1f03d05f3ff3216adc89b09c9328448ad53
+fetch M5GFX https://github.com/m5stack/M5GFX.git 0.2.18 03565ccc96cb0b73c8b157f5ec3fbde439b034ad
+fetch lvgl https://github.com/lvgl/lvgl.git v9.3.0 c033a98afddd65aaafeebea625382a94020fe4a7
+fetch opus https://github.com/xiph/opus.git v1.5.2 ddbe48383984d56acd9e1ab6a090c54ca6b735a6
+python3 tools/prepare-opus.py "$deps/opus" "$deps/SAULinkOpus"
+cp "$root/SAULink/lv_conf.h" "$deps/lv_conf.h"
+opus="$deps/SAULinkOpus/src"
+flags="-DLV_CONF_INCLUDE_SIMPLE -I$deps -DOPUS_BUILD -DUSE_ALLOCA -I$opus/include -I$opus/celt -I$opus/silk -I$opus/silk/float"
+"$cli" compile --fqbn esp32:esp32:m5stack_tab5:USBMode=hwcdc,CDCOnBoot=cdc --build-path "$out" \
+    --library "$deps/M5Unified" --library "$deps/M5GFX" --library "$deps/lvgl" \
+    --library "$deps/SAULinkOpus" --build-property "compiler.c.extra_flags=$flags" \
+    --build-property "compiler.cpp.extra_flags=$flags" SAULink "$@"

@@ -1,0 +1,49 @@
+# Konfiguration
+
+## Profile und WLAN
+
+Unter **Einstellungen** eines von vier Profilen wählen. WLAN-SSID, WLAN-Passwort, Serveradresse und Port eintragen. Das Tab5 verwendet das 2,4-GHz-WLAN des integrierten ESP32-C6. Für ein offenes WLAN kann das Passwort leer bleiben. Serveradresse als DNS-Name oder IPv4-Adresse eingeben, ohne Schema und Pfad.
+
+Mit **Speichern und verbinden** wird das Profil aktiv. Ein Wechsel der Profilnummer im Einstellungsformular lädt den gespeicherten Inhalt und verwirft offene Änderungen im bisherigen Formular. Rufzeichen werden in Grossbuchstaben gespeichert. Light/Dark, Lautstärke, Mikrofonpegel und externe PTT gelten je Profil. Die ESP32-NVS speichert die Zugangsdaten lokal. Dieses Entwicklungsimage verwendet keine NVS-Verschlüsselung.
+
+## SVXReflector V2
+
+- **Reflector V2** wählen. Standardport `5300` für TCP und UDP verwenden oder den vom Betreiber genannten Port eintragen.
+- Rufzeichen und den zugehörigen **AUTH_KEY** setzen. Der Server muss V2.0 zulassen und `OPUS` als Codec anbieten.
+- **Talkgroup** steht anfangs auf **2329**. Monitoring nimmt eine kommaseparierte Liste von bis zu 32 TG-Nummern auf.
+- Am Startbildschirm wechselt **Waehlen** die Talkgroup und speichert sie im Profil. Der Reflector leitet Sprachpakete auf der ausgewählten TG weiter. Andere abonnierte TGs erscheinen über Aktivitätsmeldungen bei Sprecher und Last Heard. Zum Hören einer überwachten TG diese auswählen.
+
+Minimales Beispiel für einen eigenen SVXReflector 24.02. Platzhalter an beiden Enden durch die vereinbarten Werte ersetzen.
+
+```ini
+[GLOBAL]
+LISTEN_PORT=5300
+CODECS=OPUS
+
+[USERS]
+MEINRUFZEICHEN=Tab5
+
+[PASSWORDS]
+Tab5=EIGENEN_AUTH_KEY_EINTRAGEN
+```
+
+## SVXLink RemoteTrx
+
+**RemoteTrx 2.8** wählen. Adresse, TCP-Port des **NetUplink** und dessen AUTH_KEY eintragen. Beim üblichen NetUplink-Beispiel ist der TCP-Port **5210**. Der Tab5 übernimmt die Client-Rolle und ersetzt die davon belegte SVXLink-NetRx/NetTx-Verbindung. Ein NetUplink aus SVXLink 24.02 erlaubt jeweils einen Client. Opus muss im RemoteTrx-Build verfügbar sein. Die Konfiguration des Uplinks und seiner RX-/TX-Kanäle liegt auf der Serverseite.
+
+Im Modus RemoteTrx schaltet PTT den entfernten Sender. Die Empfangsanzeige übernimmt die Squelch-Aktivität. DTMF verwendet die native SendDtmf-Nachricht des Uplinks. Das Protokoll enthält keine Reflector-Teilnehmerliste, Talkgroup-Auswahl oder verlässliche Rufzeichenhistorie.
+
+Beide historischen Protokolle authentifizieren per HMAC-SHA1-Challenge. Für den Transport ein vertrauenswürdiges Netz oder ein VPN nutzen. Sprachdaten und Steuerpakete werden unverschlüsselt übertragen.
+
+## PTT und DTMF
+
+- Im Hauptbildschirm **PTT halten**. Loslassen oder Verlassen der Tastenfläche beendet die Sendung. Eine Sendung endet nach höchstens 60 Sekunden. Zum erneuten Senden zuerst loslassen. Nach einem Verbindungsabbruch muss PTT erneut betätigt werden.
+- Für externe PTT **Externe PTT** im Profil einschalten. Die Firmware erwartet einen potentialfreien Schliesser zwischen **GND und GPIO53** am Grove-Port (SDA, 3,3-V-Logik, interner Pull-up, aktiv-low). GND und GPIO53 anhand der Tab5-Pinbelegung identifizieren. Den VCC-Pin frei lassen. Der Port dient in dieser Konfiguration dem Taster.
+- Unter **DTMF** stehen 16 Tasten zur Verfügung. Im Reflector-Modus sendet jede Ziffer einen 100-ms-Zweifrequenzton im Opus-Kanal der ausgewählten TG. Ob eine Gegenstelle daraus einen Steuerbefehl ableitet, hängt von deren DTMF-Decoder und Logik ab.
+- Die Audio-Schnittstelle des Tab5 arbeitet in dieser Firmware halbduplex. Der Lautsprecher wird beim lokalen Senden pausiert.
+
+## OTA
+
+Die Datei `SAULink-Tab5-v0.1.0-ota.bin` per HTTPS mit einem öffentlich vertrauenswürdigen TLS-Zertifikat und fester `Content-Length` bereitstellen. Im Menü **OTA** die direkte URL ohne Redirect und den zugehörigen SHA-256 aus `SHA256SUMS.txt` eintragen. Zeitabgleich via NTP und funktionierendes WLAN sind Voraussetzung.
+
+Bei einem Fehler bleibt die aktive App ausgewählt. Nach erfolgreicher Prüfung wird die zweite App-Partition als Bootziel gesetzt und das Tab5 neu gestartet. NVS und Profile bleiben bei einem regulären App-OTA erhalten. Der neue Start wird nach Initialisierung von LVGL und Audio bestätigt. Verhalten des Bootloader-Rollbacks und der Wiederanlauf nach Stromverlust werden am Gerät geprüft.

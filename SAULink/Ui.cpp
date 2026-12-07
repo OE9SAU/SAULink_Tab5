@@ -1,0 +1,388 @@
+#include "Ui.h"
+#include "Ota.h"
+#include <M5Unified.h>
+#include <esp_heap_caps.h>
+#include <string>
+
+namespace ui {
+bool touchPtt = false;
+unsigned page = 0;
+namespace {
+enum { Home, Settings, Dtmf, Update };
+enum Field { Ssid, Password, Host, Port, Call, Key, Group, Monitor, Https, Sha, FieldCount };
+lv_obj_t* root;
+lv_obj_t* keyboard;
+lv_obj_t* fields[FieldCount];
+lv_obj_t* feedback;
+lv_obj_t* linkStatus;
+lv_obj_t* batteryStatus;
+lv_obj_t* speakerStatus;
+lv_obj_t* clientList;
+lv_obj_t* heardList;
+lv_obj_t* groupStatus;
+lv_obj_t* ptt;
+lv_obj_t* mode;
+lv_obj_t* theme;
+lv_obj_t* external;
+lv_obj_t* profiles;
+uint32_t shownRevision = UINT32_MAX;
+bool displayedTx = false, displayedUsable = false;
+bool paletteDark = true;
+Profile draft;
+constexpr uint32_t Accent = 0x087E74;
+constexpr uint32_t Red = 0xB62543;
+constexpr uint32_t InkWhite = 0xFFFFFF;
+
+uint32_t bg() { return paletteDark ? 0x10191E : 0xEEF4F3; }
+uint32_t surface() { return paletteDark ? 0x1C2A30 : 0xFFFFFF; }
+uint32_t fg() { return paletteDark ? 0xF0F8F8 : 0x15282F; }
+uint32_t muted() { return paletteDark ? 0xB3CBCE : 0x446066; }
+
+void textStyle(lv_obj_t* object, uint32_t color, const lv_font_t* font = &lv_font_montserrat_20) {
+    lv_obj_set_style_text_color(object, lv_color_hex(color), 0);
+    lv_obj_set_style_text_font(object, font, 0);
+}
+void boxStyle(lv_obj_t* object, uint32_t color) {
+    lv_obj_set_style_bg_opa(object, LV_OPA_COVER, 0);
+    lv_obj_set_style_bg_color(object, lv_color_hex(color), 0);
+    lv_obj_set_style_border_width(object, 0, 0);
+    lv_obj_set_style_radius(object, 16, 0);
+    lv_obj_set_style_pad_all(object, 0, 0);
+}
+lv_obj_t* label(lv_obj_t* parent, const char* value, int x, int y, uint32_t color,
+                const lv_font_t* font = &lv_font_montserrat_20) {
+    auto* object = lv_label_create(parent);
+    lv_label_set_text(object, value);
+    textStyle(object, color, font);
+    lv_obj_set_pos(object, x, y);
+    return object;
+}
+lv_obj_t* button(const char* value, int x, int y, int w, int h,
+                 lv_event_cb_t callback, void* arg = nullptr, uint32_t color = Accent) {
+    auto* object = lv_button_create(root);
+    boxStyle(object, color);
+    lv_obj_set_pos(object, x, y);
+    lv_obj_set_size(object, w, h);
+    auto* title = label(object, value, 0, 0, InkWhite);
+    lv_obj_center(title);
+    if (callback) lv_obj_add_event_cb(object, callback, LV_EVENT_CLICKED, arg);
+    return object;
+}
+void reset(unsigned next, const char* title) {
+    touchPtt = false;
+    page = next;
+    lv_obj_clean(root);
+    keyboard = nullptr;
+    feedback = nullptr;
+    for (auto& field : fields) field = nullptr;
+    boxStyle(root, bg());
+    lv_obj_set_style_radius(root, 0, 0);
+    lv_obj_remove_flag(root, LV_OBJ_FLAG_SCROLLABLE);
+    label(root, "SAULink Tab5", 28, 19, fg(), &lv_font_montserrat_36);
+    label(root, title, 290, 29, muted());
+    feedback = label(root, "", 30, 686, muted(), &lv_font_montserrat_16);
+    lv_obj_set_width(feedback, 1218);
+    lv_label_set_long_mode(feedback, LV_LABEL_LONG_DOT);
+}
+void displayFlush(lv_display_t* display, const lv_area_t* area, uint8_t* pixels) {
+    const auto width = lv_area_get_width(area);
+    const auto height = lv_area_get_height(area);
+    M5.Display.pushImage(area->x1, area->y1, width, height,
+                         reinterpret_cast<const lgfx::rgb565_t*>(pixels));
+    lv_display_flush_ready(display);
+}
+void inputRead(lv_indev_t*, lv_indev_data_t* data) {
+    const auto touch = M5.Touch.getDetail();
+    data->state = touch.isPressed() ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
+    data->point.x = touch.x;
+    data->point.y = touch.y;
+}
+void back(lv_event_t*) { home(app::profile); }
+
+void keyboardEvent(lv_event_t* event) {
+    const auto code = lv_event_get_code(event);
+    if (code != LV_EVENT_READY && code != LV_EVENT_CANCEL) return;
+    lv_keyboard_set_textarea(keyboard, nullptr);
+    lv_obj_add_flag(keyboard, LV_OBJ_FLAG_HIDDEN);
+}
+void edit(lv_event_t* event) {
+    auto* field = lv_event_get_target_obj(event);
+    if (!keyboard) {
+        keyboard = lv_keyboard_create(root);
+        lv_obj_set_size(keyboard, 1280, 255);
+        lv_obj_align(keyboard, LV_ALIGN_BOTTOM_MID, 0, 0);
+        lv_obj_add_event_cb(keyboard, keyboardEvent, LV_EVENT_ALL, nullptr);
+    }
+    const bool numeric = lv_event_get_user_data(event) != nullptr;
+    lv_keyboard_set_mode(keyboard, numeric ? LV_KEYBOARD_MODE_NUMBER : LV_KEYBOARD_MODE_TEXT_LOWER);
+    lv_keyboard_set_textarea(keyboard, field);
+    lv_obj_move_foreground(keyboard);
+    lv_obj_remove_flag(keyboard, LV_OBJ_FLAG_HIDDEN);
+}
+void field(Field id, const char* name, const char* content, int x, int y,
+           unsigned limit, bool secret = false, bool numeric = false, int width = 568) {
+    label(root, name, x, y, muted(), &lv_font_montserrat_16);
+    auto* object = lv_textarea_create(root);
+    fields[id] = object;
+    boxStyle(object, surface());
+    textStyle(object, fg());
+    lv_obj_set_style_pad_left(object, 12, 0);
+    lv_obj_set_style_pad_top(object, 7, 0);
+    lv_obj_set_pos(object, x, y + 22);
+    lv_obj_set_size(object, width, 40);
+    lv_textarea_set_one_line(object, true);
+    lv_textarea_set_max_length(object, limit);
+    lv_textarea_set_password_mode(object, secret);
+    lv_textarea_set_text(object, content);
+    if (numeric) lv_textarea_set_accepted_chars(object, "0123456789");
+    lv_obj_add_event_cb(object, edit, LV_EVENT_CLICKED,
+                        numeric ? reinterpret_cast<void*>(1) : nullptr);
+}
+const char* value(Field id) { return lv_textarea_get_text(fields[id]); }
+
+void settings(unsigned index);
+void loadDraft(lv_event_t* event) {
+    const unsigned index = lv_dropdown_get_selected(lv_event_get_target_obj(event));
+    settings(index);
+}
+void save(lv_event_t*) {
+    uint32_t port, group;
+    std::vector<uint32_t> monitored;
+    if (!parseNumber(value(Port), 65535, port) || !port ||
+        !parseNumber(value(Group), UINT32_MAX, group) || !group ||
+        !parseMonitors(value(Monitor), monitored)) {
+        message("Port, Talkgroup oder Monitoringliste ungueltig.");
+        return;
+    }
+    draft.ssid = value(Ssid);
+    draft.password = value(Password);
+    draft.host = value(Host);
+    draft.call = value(Call);
+    draft.call.toUpperCase();
+    draft.key = value(Key);
+    draft.monitors = value(Monitor);
+    draft.port = port;
+    draft.tg = group;
+    draft.remote = lv_dropdown_get_selected(mode) == 1;
+    draft.dark = lv_dropdown_get_selected(theme) == 0;
+    draft.extPtt = lv_obj_has_state(external, LV_STATE_CHECKED);
+    if (draft.ssid.length() > 32 || draft.password.length() > 64 || draft.host.length() > 253 ||
+        draft.call.length() > 32 || draft.key.length() > 128 || draft.monitors.length() > 352) {
+        message("Ein Feld ist in UTF-8 zu lang.");
+        return;
+    }
+    if (!draft.ssid.length() || !draft.host.length() ||
+        (!draft.remote && (!draft.call.length() || !draft.key.length()))) {
+        message("WLAN und Server eintragen. Reflector V2 verlangt Rufzeichen und AUTH_KEY.");
+        return;
+    }
+    app::apply(lv_dropdown_get_selected(profiles), draft);
+}
+lv_obj_t* dropdown(const char* options, unsigned selected, int x, int y, int width) {
+    auto* object = lv_dropdown_create(root);
+    lv_dropdown_set_options(object, options);
+    lv_dropdown_set_selected(object, selected);
+    lv_obj_set_pos(object, x, y);
+    lv_obj_set_size(object, width, 44);
+    return object;
+}
+void settings(unsigned index) {
+    draft = loadProfile(index);
+    reset(Settings, "Einstellungen");
+    profiles = dropdown("Profil 1\nProfil 2\nProfil 3\nProfil 4", index, 30, 83, 190);
+    lv_obj_add_event_cb(profiles, loadDraft, LV_EVENT_VALUE_CHANGED, nullptr);
+    mode = dropdown("Reflector V2\nRemoteTrx 2.8", draft.remote, 240, 83, 240);
+    theme = dropdown("Dark\nLight", !draft.dark, 500, 83, 145);
+    external = lv_checkbox_create(root);
+    lv_checkbox_set_text(external, "Externe PTT");
+    textStyle(external, fg());
+    lv_obj_set_pos(external, 675, 93);
+    lv_obj_set_state(external, LV_STATE_CHECKED, draft.extPtt);
+    button("Zurueck", 1060, 80, 185, 48, back);
+    field(Ssid, "WLAN SSID", draft.ssid.c_str(), 30, 153, 32);
+    field(Password, "WLAN-Passwort", draft.password.c_str(), 650, 153, 64, true);
+    field(Host, "Serveradresse", draft.host.c_str(), 30, 231, 253);
+    field(Port, "TCP-Port", String(draft.port).c_str(), 650, 231, 5, false, true);
+    field(Call, "Rufzeichen", draft.call.c_str(), 30, 309, 32);
+    field(Key, "AUTH_KEY", draft.key.c_str(), 650, 309, 128, true);
+    field(Group, "Talkgroup", String(draft.tg).c_str(), 30, 387, 10, false, true);
+    field(Monitor, "Monitoring (TG-Nummern mit Komma)", draft.monitors.c_str(), 650, 387, 352);
+    label(root, "Reflector: gleicher TCP-/UDP-Port. RemoteTrx: nur TCP.", 30, 474, muted());
+    button("Speichern und verbinden", 30, 550, 325, 62, save);
+}
+void settingsEvent(lv_event_t*) { settings(app::active); }
+
+void dtmfEvent(lv_event_t*) {
+    reset(Dtmf, app::profile.remote ? "DTMF / RemoteTrx" : "DTMF / Reflector V2");
+    button("Zurueck", 1050, 82, 194, 50, back);
+    constexpr char digits[] = "123A456B789C*0#D";
+    for (unsigned i = 0; i < 16; ++i) {
+        const char name[] = {digits[i], 0};
+        button(name, 30 + (i % 4) * 186, 108 + (i / 4) * 114, 165, 95,
+            [](lv_event_t* event) {
+                app::digit(static_cast<char>(reinterpret_cast<uintptr_t>(lv_event_get_user_data(event))));
+            }, reinterpret_cast<void*>(static_cast<uintptr_t>(digits[i])));
+    }
+    if (!app::profile.remote)
+        label(root, "Toene werden als Opus-Audio auf der gewaehlten TG gesendet.", 30, 590, muted());
+}
+void otaEvent(lv_event_t*) {
+    reset(Update, "Firmware-Update");
+    button("Zurueck", 1050, 82, 194, 50, back);
+    field(Https, "HTTPS-URL der App-BIN", "", 30, 161, 400, false, false, 1200);
+    field(Sha, "SHA-256 (64 Hex-Zeichen)", "", 30, 254, 64, false, false, 1200);
+    button("Update installieren", 30, 365, 290, 60,
+        [](lv_event_t*) { app::startOta(value(Https), value(Sha)); });
+}
+void pttEvent(lv_event_t* event) {
+    const auto code = lv_event_get_code(event);
+    if (code == LV_EVENT_PRESSED) touchPtt = true;
+    else if (code == LV_EVENT_RELEASED || code == LV_EVENT_PRESS_LOST) touchPtt = false;
+}
+lv_obj_t* card(const char* name, int x, int y, int w, int h) {
+    auto* panel = lv_obj_create(root);
+    boxStyle(panel, surface());
+    lv_obj_set_pos(panel, x, y);
+    lv_obj_set_size(panel, w, h);
+    lv_obj_remove_flag(panel, LV_OBJ_FLAG_SCROLLABLE);
+    label(panel, name, 17, 12, muted(), &lv_font_montserrat_16);
+    return panel;
+}
+lv_obj_t* scrollingList(lv_obj_t* parent, int width) {
+    auto* scroll = lv_obj_create(parent);
+    lv_obj_remove_style_all(scroll);
+    lv_obj_set_pos(scroll, 15, 39);
+    lv_obj_set_size(scroll, width - 30, 215);
+    lv_obj_set_scroll_dir(scroll, LV_DIR_VER);
+    auto* content = label(scroll, "", 0, 0, fg());
+    lv_obj_set_width(content, width - 45);
+    return content;
+}
+void slider(const char* title, int x, int position, int max, bool volume) {
+    label(root, title, x, 606, muted(), &lv_font_montserrat_16);
+    auto* control = lv_slider_create(root);
+    lv_obj_set_pos(control, x + 6, 644);
+    lv_obj_set_size(control, 210, 12);
+    lv_slider_set_range(control, 0, max);
+    lv_slider_set_value(control, position, LV_ANIM_OFF);
+    lv_obj_add_event_cb(control, [](lv_event_t* event) {
+        const auto code = lv_event_get_code(event);
+        if (code != LV_EVENT_VALUE_CHANGED && code != LV_EVENT_RELEASED) return;
+        app::level(lv_event_get_user_data(event) != nullptr,
+                   lv_slider_get_value(lv_event_get_target_obj(event)), code == LV_EVENT_RELEASED);
+    }, LV_EVENT_ALL, volume ? reinterpret_cast<void*>(1) : nullptr);
+}
+}
+
+bool begin() {
+    if (M5.Display.width() != 1280) M5.Display.setRotation(1);
+    if (M5.Display.width() != 1280 || M5.Display.height() != 720) M5.Display.setRotation(3);
+    if (M5.Display.width() != 1280 || M5.Display.height() != 720) return false;
+    lv_init();
+    constexpr size_t bytes = 1280 * 32 * sizeof(uint16_t);
+    auto* buffer = heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    if (!buffer) buffer = heap_caps_malloc(bytes, MALLOC_CAP_8BIT);
+    if (!buffer) return false;
+    lv_tick_set_cb(millis);
+    auto* display = lv_display_create(1280, 720);
+    if (!display) return false;
+    lv_display_set_color_format(display, LV_COLOR_FORMAT_RGB565);
+    lv_display_set_buffers(display, buffer, nullptr, bytes, LV_DISPLAY_RENDER_MODE_PARTIAL);
+    lv_display_set_flush_cb(display, displayFlush);
+    auto* input = lv_indev_create();
+    lv_indev_set_type(input, LV_INDEV_TYPE_POINTER);
+    lv_indev_set_read_cb(input, inputRead);
+    root = lv_screen_active();
+    return true;
+}
+
+void home(const Profile& profile) {
+    paletteDark = profile.dark;
+    auto* display = lv_display_get_default();
+    lv_display_set_theme(display, lv_theme_default_init(display, lv_color_hex(Accent),
+                         lv_color_hex(Red), paletteDark, &lv_font_montserrat_20));
+    reset(Home, profile.remote ? "SVXLink RemoteTrx" : "SVXReflector V2");
+    shownRevision = UINT32_MAX;
+    displayedTx = true;
+    displayedUsable = true;
+    button("DTMF", 635, 20, 151, 49, dtmfEvent);
+    button("OTA", 804, 20, 119, 49, otaEvent);
+    button("Einstellungen", 942, 20, 195, 49, settingsEvent);
+    batteryStatus = label(root, "", 1158, 30, fg());
+    linkStatus = label(root, "", 31, 89, muted());
+    lv_obj_set_width(linkStatus, 1200);
+    lv_label_set_long_mode(linkStatus, LV_LABEL_LONG_DOT);
+
+    auto* speakerCard = card("Aktueller Sprecher", 30, 132, 690, 99);
+    speakerStatus = label(speakerCard, "", 17, 42, fg(), &lv_font_montserrat_36);
+    lv_obj_set_width(speakerStatus, 658);
+    lv_label_set_long_mode(speakerStatus, LV_LABEL_LONG_DOT);
+    auto* tgCard = card(profile.remote ? "RemoteTrx" : "Talkgroup", 742, 132, 506, 99);
+    groupStatus = label(tgCard, profile.remote ? "Audio und PTT" : "", 17, 44, fg(),
+                        &lv_font_montserrat_26);
+    if (!profile.remote) {
+        field(Group, "Talkgroup waehlen", String(profile.tg).c_str(), 745, 250, 10, false, true, 319);
+        button("Waehlen", 1080, 272, 165, 40, [](lv_event_t*) {
+            uint32_t group;
+            if (parseNumber(value(Group), UINT32_MAX, group) && group) app::selectTg(group);
+            else message("Talkgroup muss eine positive Ganzzahl sein.");
+        });
+        auto monitor = String("Monitoring: ") + (profile.monitors.length() ? profile.monitors : "-");
+        auto* note = label(root, monitor.c_str(), 746, 334, muted(), &lv_font_montserrat_16);
+        lv_obj_set_width(note, 490);
+        lv_label_set_long_mode(note, LV_LABEL_LONG_DOT);
+    } else {
+        label(root, "Talkgroups und Clientlisten stehen in RemoteTrx", 744, 260, muted(),
+              &lv_font_montserrat_16);
+        label(root, "nicht zur Verfuegung.", 744, 283, muted(), &lv_font_montserrat_16);
+    }
+
+    auto* heardCard = card("Last Heard", 30, 253, 334, 275);
+    heardList = scrollingList(heardCard, 334);
+    auto* clientsCard = card("Reflector Clients", 384, 253, 336, 275);
+    clientList = scrollingList(clientsCard, 336);
+    ptt = button("PTT halten", 742, 395, 506, 201, nullptr);
+    textStyle(lv_obj_get_child(ptt, 0), InkWhite, &lv_font_montserrat_36);
+    lv_obj_remove_flag(ptt, LV_OBJ_FLAG_PRESS_LOCK);
+    lv_obj_add_event_cb(ptt, pttEvent, LV_EVENT_ALL, nullptr);
+    slider("Lautstaerke", 30, profile.volume, 255, true);
+    slider("Mikrofonpegel", 300, profile.gain, 250, false);
+    label(root, "v0.1.0", 1170, 686, muted(), &lv_font_montserrat_16);
+}
+
+void refresh(const Profile& profile, const Link& link, bool tx, bool usable, int battery) {
+    if (page != Home) return;
+    if (shownRevision != link.revision()) {
+        shownRevision = link.revision();
+        const String detail = link.status() + "  /  Profil " + (app::active + 1) +
+            (profile.call.length() ? "  /  " + profile.call : "");
+        lv_label_set_text(linkStatus, detail.c_str());
+        auto current = link.currentSpeaker();
+        if (!current.empty() && link.currentSpeakerGroup())
+            current += " / TG " + std::to_string(link.currentSpeakerGroup());
+        lv_label_set_text(speakerStatus, current.empty() ? "-" : current.c_str());
+        std::string text;
+        for (const auto& entry : link.clients()) text += entry + '\n';
+        lv_label_set_text(clientList, profile.remote ? "Nur Reflector V2" : text.empty() ? "-" : text.c_str());
+        text.clear();
+        for (const auto& entry : link.lastHeard()) text += entry + '\n';
+        lv_label_set_text(heardList, profile.remote ? "Nur Reflector V2" : text.empty() ? "-" : text.c_str());
+    }
+    if (!profile.remote) {
+        const String group = "TG " + String(profile.tg);
+        if (group != lv_label_get_text(groupStatus)) lv_label_set_text(groupStatus, group.c_str());
+    }
+    const String power = battery >= 0 && battery <= 100 ? String(battery) + "%" : "--%";
+    if (power != lv_label_get_text(batteryStatus)) lv_label_set_text(batteryStatus, power.c_str());
+    if (displayedTx != tx || displayedUsable != usable) {
+        displayedTx = tx;
+        displayedUsable = usable;
+        lv_obj_set_style_bg_color(ptt, lv_color_hex(tx ? Red : usable ? Accent : 0x4E626A), 0);
+        lv_label_set_text(lv_obj_get_child(ptt, 0), tx ? "SENDEN" : usable ? "PTT halten" : "PTT offline");
+    }
+}
+
+void message(const char* text) {
+    if (feedback) lv_label_set_text(feedback, text);
+}
+}
