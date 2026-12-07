@@ -1,9 +1,5 @@
 # SAULink Tab5 v0.1.0
 
-![SAULink Tab5 Dashboard im Dark Mode](docs/images/dashboard-dark.png)
-
-*Dashboard-Vorschau anhand des LVGL-Layouts mit Beispielwerten.*
-
 SAULink_Tab5 ist eine Entwicklungs-Firmware für das M5Stack Tab5. Sie verbindet das Gerät direkt mit einem SVXReflector V2 oder als RemoteTrx-Client mit einem SVXLink-NetUplink. Die native LVGL-Oberfläche unterstützt Hell- und Dunkelmodus.
 
 ![SAULink Tab5 Dashboard im Dark Mode](docs/images/dashboard-dark.png)
