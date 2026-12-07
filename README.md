@@ -4,12 +4,6 @@
 
 *Dashboard-Vorschau anhand des LVGL-Layouts mit Beispielwerten.*
 
-## GitHub-Upload
-
-Den entpackten Projektinhalt ins Repository übernehmen. Die Dateien unter `release/`
-können als Anhänge zur GitHub-Pre-release `v0.1.0` hochgeladen werden.
-Das zusammengeführte Image wird ab `0x0000` geschrieben.
-
 Entwicklungs-Firmware für M5Stack Tab5 (ESP32-P4, 16 MiB Flash, PSRAM, 1280 × 720). Zielversion v1.0.0 folgt nach dem Geräte- und Abnahmetest.
 
 | Dokument | Inhalt |
