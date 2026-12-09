@@ -1,1 +1,0 @@
-py -m esptool --chip esp32p4 --port COM11 --baud 460800 write-flash 0x0 "C:\Users\Sauti\Downloads\SAULink-Tab5-v0.1.0-merged.bin"

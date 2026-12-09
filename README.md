@@ -30,7 +30,7 @@ Das Audioprofil verwendet 37,5 dB analogen Gain am ES7210, bis zu +6 dB digitale
 | [Hardwaretests](docs/Hardwaretests.md) | Ausstehender Geräte- und Abnahmeplan |
 | [Versionshistorie](CHANGELOG.md) | Entwicklungsstand und Zielversion |
 
-Die Firmware verwendet das originale SVXReflector-Protokoll **2.0**.
+Die Firmware verwendet das originale SVXReflector-Protokoll **2.0**. Die zweite Betriebsart ist ein **RemoteTrx-2.8-Netzwerkclient** für einen SVXLink-NetUplink. Er kann dessen Empfänger abhören und dessen Sender steuern.
 
 ## Quellcode
 
