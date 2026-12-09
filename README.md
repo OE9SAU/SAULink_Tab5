@@ -17,10 +17,6 @@ Das Firmwarepaket liegt im Ordner [release](release/).
 | `SAULink-Flash.ps1` | Windows-Menü für Erstinstallation und Update. |
 | `SHA256SUMS.txt` | Prüfsummen beider Firmwaredateien. |
 
-Das Audioprofil verwendet 37,5 dB analogen Gain am ES7210, bis zu +6 dB digitalen Mic-Boost und bis zu +12 dB für Audio OUT mit Spitzenbegrenzung. Das Gerät nutzt zwei interne Mikrofone, den ES8388 für die Wiedergabe, einen 1-W-Lautsprecher (8 Ω) und 2,4-GHz-WLAN über den ESP32-C6. [M5Stack Tab5](https://docs.m5stack.com/en/core/Tab5)
-
-Seit v0.1.5 lassen sich Display und Touch um 180° drehen. Last Heard zeigt die Sendedauer. Die Dashboard-Uhr steht weiter rechts und zeigt keine Sekunden. Das OTA-Menü kann neuere GitHub-Releases installieren.
-
 ## Dokumentation
 
 | Dokument | Inhalt |
@@ -32,7 +28,7 @@ Seit v0.1.5 lassen sich Display und Touch um 180° drehen. Last Heard zeigt die 
 | [Hardwaretests](docs/Hardwaretests.md) | Ausstehender Geräte- und Abnahmeplan |
 | [Versionshistorie](CHANGELOG.md) | Entwicklungsstand und Zielversion |
 
-Die Firmware verwendet das originale SVXReflector-Protokoll **2.0**. Die zweite Betriebsart ist ein **RemoteTrx-2.8-Netzwerkclient** für einen SVXLink-NetUplink. Er kann dessen Empfänger abhören und dessen Sender steuern.
+Die Firmware verwendet das originale SVXReflector-Protokoll **2.0**. Die zweite Betriebsart ist ein **RemoteTrx-2.8-Netzwerkclient -noch in Arbeit** für einen SVXLink-NetUplink. Er kann dessen Empfänger abhören und dessen Sender steuern.
 
 ## Quellcode
 
