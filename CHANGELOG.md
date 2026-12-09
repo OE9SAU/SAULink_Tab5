@@ -1,5 +1,13 @@
 # Versionshistorie
 
+## v0.1.7 · 9. Dezember 2026
+
+Dashboard unter dem Header zentriert. Die aktuelle Version steht im OTA-Menü. OTA zeigt den Fortschritt und kann die Prüfsumme für SAULink-GitHub-URLs abrufen.
+
+## v0.1.6 · 9. Dezember 2026
+
+GitHub-Update und manuelle Installation stehen nebeneinander im OTA-Menü.
+
 ## v0.1.5 · 9. Dezember 2026
 
 - Display und Touch lassen sich in den Einstellungen gemeinsam um 180° drehen. Die Auswahl wird gespeichert.

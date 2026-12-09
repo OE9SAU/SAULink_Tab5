@@ -77,7 +77,7 @@ int main(int argc, char** argv) {
         lv_obj_t* clock = nullptr;
         for (uint32_t i = 0; i < lv_obj_get_child_count(screen); ++i) {
             auto* child = lv_obj_get_child(screen, i);
-            if (lv_obj_check_type(child, &lv_label_class) && lv_obj_get_y(child) == 632)
+            if (lv_obj_check_type(child, &lv_label_class) && lv_obj_get_y(child) == 658)
                 clock = child;
             auto* caption = lv_obj_get_child(child, 0);
             if (caption && lv_obj_check_type(caption, &lv_label_class) &&
