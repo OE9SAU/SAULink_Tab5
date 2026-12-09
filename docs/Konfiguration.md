@@ -33,7 +33,7 @@ Tab5=EIGENEN_AUTH_KEY_EINTRAGEN
 
 **Mute** schaltet den Lautsprecher stumm. **Ton einschalten** stellt den gewählten Audio-OUT-Pegel wieder her. PTT und Mikrofon bleiben verfügbar. Nach einem Neustart ist Mute aus.
 
-**Last Heard** zeigt neben dem Rufzeichen die lokale Uhrzeit beim Empfang des Talker-Start-Ereignisses. Nach WLAN-Verbindung synchronisiert NTP die Uhr. Die Anzeige verwendet MEZ/MESZ mit automatischer Sommerzeit. Einträge vor der Synchronisierung behalten `--:--:--`.
+**Last Heard** zeigt neben dem Rufzeichen die lokale Uhrzeit beim Empfang des Talker-Start-Ereignisses. Nach WLAN-Verbindung synchronisiert NTP die Uhr. Die Anzeige verwendet MEZ/MESZ mit automatischer Sommerzeit. Die laufende Uhr mit Datum steht unter der PTT-Taste auf Reglerhöhe. Einträge vor der Synchronisierung behalten `--:--:--`.
 
 ## SVXLink RemoteTrx
 
@@ -52,6 +52,6 @@ Beide historischen Protokolle authentifizieren per HMAC-SHA1-Challenge. Für den
 
 ## OTA
 
-Die Datei `SAULink-Tab5-v0.1.2-app.bin` per HTTPS mit einem öffentlich vertrauenswürdigen TLS-Zertifikat und fester `Content-Length` bereitstellen. Im Menü **OTA** die direkte URL ohne Redirect und den zugehörigen SHA-256 aus `SHA256SUMS.txt` eintragen. Zeitabgleich via NTP und funktionierendes WLAN sind Voraussetzung.
+Die Datei `SAULink-Tab5-v0.1.3-app.bin` per HTTPS mit einem öffentlich vertrauenswürdigen TLS-Zertifikat und fester `Content-Length` bereitstellen. Im Menü **OTA** die direkte URL ohne Redirect und den zugehörigen SHA-256 aus `SHA256SUMS.txt` eintragen. Zeitabgleich via NTP und funktionierendes WLAN sind Voraussetzung.
 
 Bei einem Fehler bleibt die aktive App ausgewählt. Nach erfolgreicher Prüfung wird die zweite App-Partition als Bootziel gesetzt und das Tab5 neu gestartet. NVS und Profile bleiben bei einem regulären App-OTA erhalten. Der neue Start wird nach Initialisierung von LVGL und Audio bestätigt. Verhalten des Bootloader-Rollbacks und der Wiederanlauf nach Stromverlust werden am Gerät geprüft.

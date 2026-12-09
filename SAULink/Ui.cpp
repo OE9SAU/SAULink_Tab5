@@ -8,6 +8,7 @@
 #endif
 #include <string>
 #include <cstring>
+#include <ctime>
 
 namespace ui {
 bool touchPtt = false;
@@ -26,6 +27,8 @@ lv_obj_t* clientList;
 lv_obj_t* heardList;
 lv_obj_t* groupStatus;
 lv_obj_t* ptt;
+lv_obj_t* clockLabel;
+uint32_t lastClockTick;
 lv_obj_t* mode;
 lv_obj_t* theme;
 lv_obj_t* external;
@@ -347,7 +350,7 @@ bool begin() {
     lv_init();
     auto* display = lv_sdl_window_create(1280, 720);
     if (!display) return false;
-    lv_sdl_window_set_title(display, "SAULink Tab5 v0.1.2 | WSL-UI-Test");
+    lv_sdl_window_set_title(display, "SAULink Tab5 v0.1.3 | WSL-UI-Test");
     lv_indev_set_display(lv_sdl_mouse_create(), display);
 #else
     if (M5.Display.width() != 1280) M5.Display.setRotation(1);
@@ -431,11 +434,26 @@ void home(const Profile& profile) {
     });
     slider(outputLevel, 30, profile.volume);
     slider(inputLevel, 468, profile.gain);
-    label(root, "v0.1.2", 1170, 686, muted(), &lv_font_montserrat_16);
+    clockLabel = label(root, "--.--.----  --:--:--", 742, 632, muted(), &lv_font_montserrat_20);
+    lv_obj_set_width(clockLabel, 506);
+    lv_obj_set_style_text_align(clockLabel, LV_TEXT_ALIGN_RIGHT, 0);
+    lastClockTick = lv_tick_get() - 1000;
+    label(root, "v0.1.3", 1170, 686, muted(), &lv_font_montserrat_16);
 }
 
 void refresh(const Profile& profile, const Dashboard& data, bool tx, bool usable, int battery) {
     if (page != Home) return;
+    if (lv_tick_elaps(lastClockTick) >= 1000) {
+        lastClockTick = lv_tick_get();
+        const auto now = std::time(nullptr);
+        std::tm local{};
+        char formatted[24];
+        const auto* displayTime = now >= 1700000000 && localtime_r(&now, &local) &&
+                std::strftime(formatted, sizeof(formatted), "%d.%m.%Y  %H:%M:%S", &local)
+            ? formatted : "--.--.----  --:--:--";
+        if (std::strcmp(lv_label_get_text(clockLabel), displayTime) != 0)
+            lv_label_set_text(clockLabel, displayTime);
+    }
     if (shownRevision != data.revision) {
         shownRevision = data.revision;
         const String detail = data.status + "  /  Profil " + String(app::active + 1) +

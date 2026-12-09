@@ -68,16 +68,23 @@ int main(int argc, char** argv) {
         lv_refr_now(nullptr);
         auto* screen = lv_screen_active();
         lv_obj_t* mute = nullptr;
+        lv_obj_t* clock = nullptr;
         for (uint32_t i = 0; i < lv_obj_get_child_count(screen); ++i) {
             auto* child = lv_obj_get_child(screen, i);
+            if (lv_obj_check_type(child, &lv_label_class) && lv_obj_get_y(child) == 632)
+                clock = child;
             auto* caption = lv_obj_get_child(child, 0);
             if (caption && lv_obj_check_type(caption, &lv_label_class) &&
                 std::strcmp(lv_label_get_text(caption), "Mute") == 0) {
                 mute = child;
-                break;
             }
         }
         if (!mute || lv_obj_get_x(mute) != 270) return 2;
+        if (!clock || lv_obj_get_x(clock) + lv_obj_get_width(clock) != 1248 ||
+            lv_obj_get_style_text_align(clock, 0) != LV_TEXT_ALIGN_RIGHT) return 5;
+        const char* dateTime = lv_label_get_text(clock);
+        if (std::strlen(dateTime) != 20 || dateTime[2] != '.' || dateTime[14] != ':' ||
+            dateTime[0] == '-') return 6;
         const auto savedVolume = app::profile.volume;
         lv_obj_send_event(mute, LV_EVENT_CLICKED, nullptr);
         if (!app::speakerMuted || app::profile.volume != savedVolume) return 3;

@@ -1,5 +1,9 @@
 # Versionshistorie
 
+## v0.1.3 · 9. Dezember 2026
+
+Datum und Uhrzeit in MEZ/MESZ unter der PTT-Taste.
+
 ## v0.1.2 · 9. Dezember 2026
 
 - **Mute** schaltet nur den Lautsprecher stumm. Der gespeicherte Audio-OUT-Pegel bleibt erhalten.
