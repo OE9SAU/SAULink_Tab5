@@ -1,5 +1,9 @@
 # Versionshistorie
 
+## v0.1.8 · 9. Dezember 2026
+
+Größere Schrift im Dashboard, in Einstellungen und OTA. Flachere PTT-Taste, breitere Last-Heard-Liste mit Dauer am Zeilenende und gemeinsame rechte Kante für Uhr und Akkuanzeige.
+
 ## v0.1.7 · 9. Dezember 2026
 
 Dashboard unter dem Header zentriert. Die aktuelle Version steht im OTA-Menü. OTA zeigt den Fortschritt und kann die Prüfsumme für SAULink-GitHub-URLs abrufen.

@@ -105,7 +105,7 @@ void reset(unsigned next, const char* title) {
     lv_obj_remove_flag(top, LV_OBJ_FLAG_CLICKABLE);
     label(root, "SAULink Tab5", 28, 19, fg(), &lv_font_montserrat_36);
     label(root, title, 290, 29, muted());
-    feedback = label(root, "", 30, 686, muted(), &lv_font_montserrat_16);
+    feedback = label(root, "", 30, 686, muted(), &lv_font_montserrat_20);
     lv_obj_set_width(feedback, 1218);
     lv_label_set_long_mode(feedback, LV_LABEL_LONG_DOT);
 }
@@ -149,7 +149,7 @@ void edit(lv_event_t* event) {
 }
 void field(Field id, const char* name, const char* content, int x, int y,
            unsigned limit, bool secret = false, bool numeric = false, int width = 568) {
-    label(root, name, x, y, muted(), &lv_font_montserrat_16);
+    label(root, name, x, y, muted(), &lv_font_montserrat_20);
     auto* object = lv_textarea_create(root);
     fields[id] = object;
     boxStyle(object, surface());
@@ -290,7 +290,7 @@ lv_obj_t* card(const char* name, int x, int y, int w, int h) {
     lv_obj_set_size(heading, w, 37);
     lv_obj_remove_flag(heading, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_remove_flag(heading, LV_OBJ_FLAG_CLICKABLE);
-    label(heading, name, 17, 10, InkWhite, &lv_font_montserrat_16);
+    label(heading, name, 17, 10, InkWhite, &lv_font_montserrat_20);
     return panel;
 }
 lv_obj_t* scrollingList(lv_obj_t* parent, int width) {
@@ -305,7 +305,7 @@ lv_obj_t* scrollingList(lv_obj_t* parent, int width) {
     lv_obj_set_style_border_width(table, 1, LV_PART_ITEMS);
     lv_obj_set_style_border_side(table, LV_BORDER_SIDE_BOTTOM, LV_PART_ITEMS);
     lv_obj_set_style_text_color(table, lv_color_hex(highlight()), LV_PART_ITEMS);
-    lv_obj_set_style_text_font(table, &lv_font_montserrat_16, LV_PART_ITEMS);
+    lv_obj_set_style_text_font(table, &lv_font_montserrat_20, LV_PART_ITEMS);
     lv_obj_set_style_pad_hor(table, 17, LV_PART_ITEMS);
     lv_obj_set_style_pad_ver(table, 11, LV_PART_ITEMS);
     lv_table_set_column_count(table, 1);
@@ -316,9 +316,9 @@ const std::string& rowText(const std::string& value) { return value; }
 
 std::string rowText(const HeardEntry& entry) {
     const auto duration = entry.durationMs
-        ? (*entry.durationMs < 1000 ? "<1 s" : std::to_string(*entry.durationMs / 1000) + " s")
+        ? (*entry.durationMs < 1000 ? "<1s" : std::to_string(*entry.durationMs / 1000) + "s")
         : entry.active ? "live" : "--";
-    return entry.time + "  " + duration + "  " + entry.call + " / TG " + std::to_string(entry.group);
+    return entry.time + "   " + entry.call + " / TG" + std::to_string(entry.group) + " / " + duration;
 }
 
 void updateRows(lv_obj_t* table, const auto& entries, bool remote) {
@@ -349,7 +349,7 @@ void levelLabel(LevelControl& setting, unsigned value) {
 }
 
 void slider(LevelControl& setting, int x, int position) {
-    setting.caption = label(root, setting.title, x, 606 + DashboardOffset, muted(), &lv_font_montserrat_16);
+    setting.caption = label(root, setting.title, x, 606 + DashboardOffset, muted(), &lv_font_montserrat_20);
     levelLabel(setting, position);
     auto* control = lv_slider_create(root);
     lv_obj_set_pos(control, x + 6, 644 + DashboardOffset);
@@ -421,7 +421,9 @@ void home(const Profile& profile) {
     button("DTMF", 635, 20, 151, 49, dtmfEvent);
     button("OTA", 804, 20, 119, 49, otaEvent);
     button("Einstellungen", 942, 20, 195, 49, settingsEvent);
-    batteryStatus = label(root, "", 1158, 30, fg());
+    batteryStatus = label(root, "", 1158, 30, fg(), &lv_font_montserrat_26);
+    lv_obj_set_width(batteryStatus, 90);
+    lv_obj_set_style_text_align(batteryStatus, LV_TEXT_ALIGN_RIGHT, 0);
     linkStatus = label(root, "", 31, 89 + DashboardOffset, muted());
     lv_obj_set_width(linkStatus, 1200);
     lv_label_set_long_mode(linkStatus, LV_LABEL_LONG_DOT);
@@ -441,20 +443,20 @@ void home(const Profile& profile) {
             else message("Talkgroup muss eine positive Ganzzahl sein.");
         });
         auto monitor = String("Monitoring: ") + (profile.monitors.length() ? profile.monitors : "-");
-        auto* note = label(root, monitor.c_str(), 746, 334 + DashboardOffset, muted(), &lv_font_montserrat_16);
+        auto* note = label(root, monitor.c_str(), 746, 334 + DashboardOffset, muted(), &lv_font_montserrat_20);
         lv_obj_set_width(note, 490);
         lv_label_set_long_mode(note, LV_LABEL_LONG_DOT);
     } else {
         label(root, "Talkgroups und Clientlisten stehen in RemoteTrx", 744, 260 + DashboardOffset, muted(),
-              &lv_font_montserrat_16);
-        label(root, "nicht zur Verfuegung.", 744, 283 + DashboardOffset, muted(), &lv_font_montserrat_16);
+              &lv_font_montserrat_20);
+        label(root, "nicht zur Verfuegung.", 744, 283 + DashboardOffset, muted(), &lv_font_montserrat_20);
     }
 
-    auto* heardCard = card("Last Heard", 30, 253 + DashboardOffset, 334, 275);
-    heardList = scrollingList(heardCard, 334);
-    auto* clientsCard = card("Reflector Clients", 384, 253 + DashboardOffset, 336, 275);
-    clientList = scrollingList(clientsCard, 336);
-    ptt = button("PTT halten", 742, 395 + DashboardOffset, 506, 201, nullptr);
+    auto* heardCard = card("Last Heard", 30, 253 + DashboardOffset, 398, 275);
+    heardList = scrollingList(heardCard, 398);
+    auto* clientsCard = card("Reflector Clients", 448, 253 + DashboardOffset, 272, 275);
+    clientList = scrollingList(clientsCard, 272);
+    ptt = button("PTT halten", 742, 453, 506, 132, nullptr);
     textStyle(lv_obj_get_child(ptt, 0), InkWhite, &lv_font_montserrat_36);
     lv_obj_remove_flag(ptt, LV_OBJ_FLAG_PRESS_LOCK);
     lv_obj_add_event_cb(ptt, pttEvent, LV_EVENT_ALL, nullptr);
@@ -467,7 +469,7 @@ void home(const Profile& profile) {
     slider(outputLevel, 30, profile.volume);
     slider(inputLevel, 468, profile.gain);
     clockLabel = label(root, "--.--.----  --:--", 742, 632 + DashboardOffset, muted(), &lv_font_montserrat_20);
-    lv_obj_set_width(clockLabel, 522);
+    lv_obj_set_width(clockLabel, 506);
     lv_obj_set_style_text_align(clockLabel, LV_TEXT_ALIGN_RIGHT, 0);
     lastClockTick = lv_tick_get() - 1000;
     lv_obj_set_y(feedback, 694);

@@ -86,7 +86,7 @@ int main(int argc, char** argv) {
             }
         }
         if (!mute || lv_obj_get_x(mute) != 270) return 2;
-        if (!clock || lv_obj_get_x(clock) + lv_obj_get_width(clock) != 1264 ||
+        if (!clock || lv_obj_get_x(clock) + lv_obj_get_width(clock) != 1248 ||
             lv_obj_get_style_text_align(clock, 0) != LV_TEXT_ALIGN_RIGHT) return 5;
         const char* dateTime = lv_label_get_text(clock);
         if (std::strlen(dateTime) != 17 || dateTime[2] != '.' || dateTime[14] != ':' ||
