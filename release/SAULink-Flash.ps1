@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 
-Write-Host 'SAULink Tab5 v0.1.5'
+Write-Host 'SAULink Tab5 v0.1.6'
 Write-Host '1  Erstinstallation: Firmware, Einstellungen und Flash-Daten ueberschreiben'
 Write-Host '2  App-Update: gespeicherte SAULink-Einstellungen behalten'
 Write-Host 'Enter  Abbrechen'
@@ -8,11 +8,11 @@ $choice = Read-Host 'Auswahl'
 
 switch ($choice) {
     '1' {
-        $imageName = 'SAULink-Tab5-v0.1.5-merged.bin'
+        $imageName = 'SAULink-Tab5-v0.1.6-merged.bin'
         $address = '0x0'
     }
     '2' {
-        $imageName = 'SAULink-Tab5-v0.1.5-app.bin'
+        $imageName = 'SAULink-Tab5-v0.1.6-app.bin'
         $address = '0x10000'
     }
     default { return }

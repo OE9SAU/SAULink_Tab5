@@ -260,12 +260,12 @@ void dtmfEvent(lv_event_t*) {
 void otaEvent(lv_event_t*) {
     reset(Update, "Firmware-Update");
     button("Zurueck", 1050, 82, 194, 50, back);
-    button("GitHub-Update installieren", 30, 82, 390, 50,
-        [](lv_event_t*) { app::startGithubOta(); });
     field(Https, "HTTPS-URL der App-BIN", "", 30, 161, 400, false, false, 1200);
     field(Sha, "SHA-256 (64 Hex-Zeichen)", "", 30, 254, 64, false, false, 1200);
     button("Manuell installieren", 30, 365, 290, 60,
         [](lv_event_t*) { app::startOta(value(Https), value(Sha)); });
+    button("GitHub-Update installieren", 340, 365, 390, 60,
+        [](lv_event_t*) { app::startGithubOta(); });
 }
 void pttEvent(lv_event_t* event) {
     const auto code = lv_event_get_code(event);
