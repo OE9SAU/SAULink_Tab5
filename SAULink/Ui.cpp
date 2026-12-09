@@ -347,7 +347,7 @@ bool begin() {
     lv_init();
     auto* display = lv_sdl_window_create(1280, 720);
     if (!display) return false;
-    lv_sdl_window_set_title(display, "SAULink Tab5 v0.1.1 | WSL-UI-Test");
+    lv_sdl_window_set_title(display, "SAULink Tab5 v0.1.2 | WSL-UI-Test");
     lv_indev_set_display(lv_sdl_mouse_create(), display);
 #else
     if (M5.Display.width() != 1280) M5.Display.setRotation(1);
@@ -423,9 +423,15 @@ void home(const Profile& profile) {
     textStyle(lv_obj_get_child(ptt, 0), InkWhite, &lv_font_montserrat_36);
     lv_obj_remove_flag(ptt, LV_OBJ_FLAG_PRESS_LOCK);
     lv_obj_add_event_cb(ptt, pttEvent, LV_EVENT_ALL, nullptr);
+    button(app::speakerMuted ? "Ton einschalten" : "Mute", 270, 615, 170, 49,
+           [](lv_event_t* event) {
+        app::toggleMute();
+        auto* caption = lv_obj_get_child(lv_event_get_target_obj(event), 0);
+        lv_label_set_text(caption, app::speakerMuted ? "Ton einschalten" : "Mute");
+    });
     slider(outputLevel, 30, profile.volume);
-    slider(inputLevel, 300, profile.gain);
-    label(root, "v0.1.1", 1170, 686, muted(), &lv_font_montserrat_16);
+    slider(inputLevel, 468, profile.gain);
+    label(root, "v0.1.2", 1170, 686, muted(), &lv_font_montserrat_16);
 }
 
 void refresh(const Profile& profile, const Dashboard& data, bool tx, bool usable, int battery) {

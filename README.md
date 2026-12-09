@@ -1,4 +1,4 @@
-# SAULink Tab5 v0.1.1
+# SAULink Tab5 v0.1.2
 
 Entwicklungs-Firmware für M5Stack Tab5 (ESP32-P4, 16 MiB Flash, 32 MiB PSRAM, 1280 × 720). Zielversion v1.0.0 folgt nach dem Geräte- und Abnahmetest.
 
@@ -6,14 +6,16 @@ Entwicklungs-Firmware für M5Stack Tab5 (ESP32-P4, 16 MiB Flash, 32 MiB PSRAM, 1
 
 *Beispielbild aus der früheren Dashboard-Vorschau. Die aktuelle Firmware zeigt Mic IN und Audio OUT mit Prozentwerten.*
 
-## Installation und Version v0.1.1
+## Installation und Version v0.1.2
+
+Die **Mute**-Taste schaltet die Wiedergabe stumm. **Last Heard** zeigt den Beginn einer empfangenen Aussendung in MEZ/MESZ.
 
 Das Firmwarepaket liegt im Ordner [release](release/).
 
 | Datei | Einsatz |
 |---|---|
-| `SAULink-Tab5-v0.1.1-merged.bin` | Erstinstallation ab `0x0000`. Überschreibt vorhandene Einstellungen. |
-| `SAULink-Tab5-v0.1.1-app.bin` | App-Update ab `0x10000` bei vorhandenem SAULink-Layout mit aktivem `app0`. Erhält gespeicherte Profile. |
+| `SAULink-Tab5-v0.1.2-merged.bin` | Erstinstallation ab `0x0000`. Überschreibt vorhandene Einstellungen. |
+| `SAULink-Tab5-v0.1.2-app.bin` | App-Update ab `0x10000` bei vorhandenem SAULink-Layout mit aktivem `app0`. Erhält gespeicherte Profile. |
 | `SAULink-Flash.ps1` | Windows-Menü für Erstinstallation und Update. |
 | `SHA256SUMS.txt` | Prüfsummen beider Firmwaredateien. |
 

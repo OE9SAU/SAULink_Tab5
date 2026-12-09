@@ -2,6 +2,7 @@
 #include <mbedtls/md.h>
 #include <sys/socket.h>
 #include <algorithm>
+#include <ctime>
 
 using wire::Bytes;
 using wire::Reader;
@@ -11,6 +12,14 @@ constexpr size_t MaxOpus = 1275;
 constexpr uint32_t HeartbeatMs = 5000;
 constexpr uint32_t TcpTimeoutMs = 30000;
 constexpr uint32_t UdpTimeoutMs = 45000;
+std::string heardTime() {
+    const auto now = std::time(nullptr);
+    std::tm local{};
+    char text[9];
+    if (now < 1700000000 || !localtime_r(&now, &local) ||
+        !std::strftime(text, sizeof(text), "%H:%M:%S", &local)) return "--:--:--";
+    return text;
+}
 bool expired(uint32_t now, uint32_t deadline) {
     return static_cast<int32_t>(now - deadline) >= 0;
 }
@@ -236,7 +245,7 @@ void Link::reflect(uint32_t type, Reader& data) {
             if (type == 104) {
                 if (activeTalkers.size() < 64 || activeTalkers.count(group))
                     activeTalkers[group] = name;
-                heard.push_front(name + " / TG " + std::to_string(group));
+                heard.push_front(heardTime() + "  " + name + " / TG " + std::to_string(group));
                 if (heard.size() > 30) heard.pop_back();
             } else {
                 const auto found = activeTalkers.find(group);

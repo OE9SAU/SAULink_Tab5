@@ -9,7 +9,7 @@ uint32_t revision = 1;
 const String status = "WSL-Test / Beispieldaten";
 const std::string speaker = "HB9ABC";
 const std::set<std::string> clients{"HB9ABC", "HB9DEF", "OE1XYZ"};
-const std::deque<std::string> heard{"HB9ABC / TG 2329", "OE1XYZ / TG 2329"};
+const std::deque<std::string> heard{"14:32:08  HB9ABC / TG 2329", "14:30:51  OE1XYZ / TG 2329"};
 
 Profile sample() {
     Profile profile;
@@ -33,6 +33,8 @@ Profile loadProfile(unsigned index) { return profiles.at(index); }
 namespace app {
 Profile profile = sample();
 unsigned active = 0;
+bool speakerMuted = false;
+void toggleMute() { speakerMuted = !speakerMuted; }
 
 void apply(unsigned index, const Profile& next) {
     profiles.at(index) = next;
@@ -64,6 +66,23 @@ int main(int argc, char** argv) {
     if (argc == 2 && std::strcmp(argv[1], "--smoke") == 0) {
         render();
         lv_refr_now(nullptr);
+        auto* screen = lv_screen_active();
+        lv_obj_t* mute = nullptr;
+        for (uint32_t i = 0; i < lv_obj_get_child_count(screen); ++i) {
+            auto* child = lv_obj_get_child(screen, i);
+            auto* caption = lv_obj_get_child(child, 0);
+            if (caption && lv_obj_check_type(caption, &lv_label_class) &&
+                std::strcmp(lv_label_get_text(caption), "Mute") == 0) {
+                mute = child;
+                break;
+            }
+        }
+        if (!mute || lv_obj_get_x(mute) != 270) return 2;
+        const auto savedVolume = app::profile.volume;
+        lv_obj_send_event(mute, LV_EVENT_CLICKED, nullptr);
+        if (!app::speakerMuted || app::profile.volume != savedVolume) return 3;
+        lv_obj_send_event(mute, LV_EVENT_CLICKED, nullptr);
+        if (app::speakerMuted || app::profile.volume != savedVolume) return 4;
         app::profile.dark = false;
         ui::home(app::profile);
         render();

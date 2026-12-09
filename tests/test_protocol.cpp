@@ -121,7 +121,10 @@ int main(int argc, char** argv) {
     a.ptt(true);
     a.audio(bytes, length);
     assert(waitFor(a, b, [&] { return packets && b.currentSpeaker() == "TEST-1"; }));
-    assert(!b.lastHeard().empty() && b.lastHeard().front() == "TEST-1 / TG 2329");
+    assert(!b.lastHeard().empty());
+    const auto& entry = b.lastHeard().front();
+    assert(entry.size() > 10 && entry[2] == ':' && entry[5] == ':' &&
+           entry.substr(8) == "  TEST-1 / TG 2329");
     a.ptt(false);
     assert(waitFor(a, b, [&] { return flushed && b.currentSpeaker().empty(); }));
     a.suspend();

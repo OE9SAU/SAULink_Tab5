@@ -26,6 +26,8 @@ void message(const char* text);
 namespace app {
 extern Profile profile;
 extern unsigned active;
+extern bool speakerMuted;
+void toggleMute();
 void apply(unsigned index, const Profile& next);
 void selectTg(uint32_t group);
 void digit(char value);

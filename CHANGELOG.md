@@ -1,5 +1,10 @@
 # Versionshistorie
 
+## v0.1.2 · 9. Dezember 2026
+
+- **Mute** schaltet nur den Lautsprecher stumm. Der gespeicherte Audio-OUT-Pegel bleibt erhalten.
+- **Last Heard** zeigt die lokale Uhrzeit beim Beginn einer empfangenen Aussendung. Die Uhr wird per NTP synchronisiert und verwendet MEZ/MESZ. Ohne gültige Zeit erscheint `--:--:--`.
+
 ## v0.1.1 · 9. Dezember 2026
 
 Zusammengeführtes Erstflash-Image mit dem aktuellen Audioprofil ohne Kompressor.

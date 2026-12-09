@@ -39,6 +39,12 @@ String otaUrl, otaHash;
 namespace app {
 Profile profile;
 unsigned active = 0;
+bool speakerMuted = false;
+
+void toggleMute() {
+    speakerMuted = !speakerMuted;
+    M5.Speaker.setVolume(speakerMuted ? 0 : profile.volume);
+}
 
 void connectProfile() {
     radioLink.ptt(false);
@@ -52,7 +58,7 @@ void connectProfile() {
     else pinMode(ExternalPttPin, INPUT);
     radioLink.configure(profile);
     audio.gain = profile.gain;
-    M5.Speaker.setVolume(profile.volume);
+    M5.Speaker.setVolume(speakerMuted ? 0 : profile.volume);
     wifiRequested = profile.ssid.length() != 0;
     wifiRetry = millis();
 }
@@ -96,7 +102,7 @@ void digit(char value) {
 void level(bool volume, unsigned value, bool save) {
     if (volume) {
         profile.volume = value;
-        M5.Speaker.setVolume(value);
+        M5.Speaker.setVolume(speakerMuted ? 0 : value);
         if (save)
             printf("SAULink: Lautsprecherpegel %u/255\n", static_cast<unsigned>(M5.Speaker.getVolume()));
     } else {
@@ -207,7 +213,7 @@ void loop() {
     if (wifiStartup && (wifi || millis() - wifiRetry >= 15000)) wifiStartup = 0;
     if (wifi && !sawWifi) {
         printf("SAULink: WLAN verbunden, IP %s\n", WiFi.localIP().toString().c_str());
-        configTime(0, 0, "pool.ntp.org", "time.cloudflare.com");
+        configTzTime("CET-1CEST,M3.5.0,M10.5.0/3", "pool.ntp.org", "time.cloudflare.com");
     }
     sawWifi = wifi;
     if (wifiEnabled && !wifi && app::profile.ssid.length() && millis() - wifiRetry >= 15000) {
