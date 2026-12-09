@@ -1,0 +1,17 @@
+cmake_minimum_required(VERSION 3.16)
+project(saulink_desktop LANGUAGES C CXX)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(SDL2 REQUIRED IMPORTED_TARGET sdl2)
+set(LV_BUILD_CONF_PATH "${CMAKE_CURRENT_SOURCE_DIR}/lv_conf.h" CACHE FILEPATH "" FORCE)
+set(CONFIG_LV_BUILD_DEMOS OFF CACHE BOOL "" FORCE)
+set(CONFIG_LV_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+add_subdirectory("${LVGL_SOURCE}" lvgl)
+target_link_libraries(lvgl PUBLIC PkgConfig::SDL2)
+
+add_executable(saulink-desktop main.cpp ../SAULink/Ui.cpp ../SAULink/Config.cpp)
+target_compile_definitions(saulink-desktop PRIVATE SAULINK_DESKTOP)
+target_include_directories(saulink-desktop PRIVATE . ../SAULink)
+target_link_libraries(saulink-desktop PRIVATE lvgl)

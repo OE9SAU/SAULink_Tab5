@@ -11,7 +11,9 @@ Mit **Speichern und verbinden** wird das Profil aktiv. Ein Wechsel der Profilnum
 - **Reflector V2** wählen. Standardport `5300` für TCP und UDP verwenden oder den vom Betreiber genannten Port eintragen.
 - Rufzeichen und den zugehörigen **AUTH_KEY** setzen. Der Server muss V2.0 zulassen und `OPUS` als Codec anbieten.
 - **Talkgroup** steht anfangs auf **2329**. Monitoring nimmt eine kommaseparierte Liste von bis zu 32 TG-Nummern auf.
-- Am Startbildschirm wechselt **Waehlen** die Talkgroup und speichert sie im Profil. Der Reflector leitet Sprachpakete auf der ausgewählten TG weiter. Andere abonnierte TGs erscheinen über Aktivitätsmeldungen bei Sprecher und Last Heard. Zum Hören einer überwachten TG diese auswählen.
+- Am Startbildschirm wechselt **Waehlen** die Talkgroup und speichert sie im Profil.
+- Ist die gewählte Talkgroup ruhig, hört das Tab5 bei Aktivität automatisch auf einer überwachten TG mit. Die Anzeige nennt **Monitor RX** und deren TG-Nummer. PTT unterbricht das Mithören und baut die Verbindung auf der eingestellten TG neu auf. PTT dabei bis zur Anzeige SENDEN gedrückt halten. DTMF bleibt im Mithörbetrieb gesperrt. Nach Ende der Monitor-Aktivität kehrt das Gerät zur gewählten Talkgroup zurück, sofern keine weitere überwachte TG aktiv ist. Aktivität auf der gewählten Talkgroup hat Vorrang.
+- **Audio OUT** und **Mic IN** zeigen jeweils 0 bis 100 Prozent. Audio OUT 100 % entspricht dem M5Unified-Treiberwert 255. Die Firmware verwendet 37,5 dB analogen ES7210-Gain, bis zu +6 dB digitalen Mikrofon-Boost und bis zu +12 dB digitalen Wiedergabeboost. Bei hohen Spitzen fällt die Anhebung geringer aus.
 
 Minimales Beispiel für einen eigenen SVXReflector 24.02. Platzhalter an beiden Enden durch die vereinbarten Werte ersetzen.
 
@@ -44,6 +46,6 @@ Beide historischen Protokolle authentifizieren per HMAC-SHA1-Challenge. Für den
 
 ## OTA
 
-Die Datei `SAULink-Tab5-v0.1.0-ota.bin` per HTTPS mit einem öffentlich vertrauenswürdigen TLS-Zertifikat und fester `Content-Length` bereitstellen. Im Menü **OTA** die direkte URL ohne Redirect und den zugehörigen SHA-256 aus `SHA256SUMS.txt` eintragen. Zeitabgleich via NTP und funktionierendes WLAN sind Voraussetzung.
+Die Datei `SAULink-Tab5-v0.1.1-app.bin` per HTTPS mit einem öffentlich vertrauenswürdigen TLS-Zertifikat und fester `Content-Length` bereitstellen. Im Menü **OTA** die direkte URL ohne Redirect und den zugehörigen SHA-256 aus `SHA256SUMS.txt` eintragen. Zeitabgleich via NTP und funktionierendes WLAN sind Voraussetzung.
 
 Bei einem Fehler bleibt die aktive App ausgewählt. Nach erfolgreicher Prüfung wird die zweite App-Partition als Bootziel gesetzt und das Tab5 neu gestartet. NVS und Profile bleiben bei einem regulären App-OTA erhalten. Der neue Start wird nach Initialisierung von LVGL und Audio bestätigt. Verhalten des Bootloader-Rollbacks und der Wiederanlauf nach Stromverlust werden am Gerät geprüft.

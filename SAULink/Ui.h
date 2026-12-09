@@ -1,6 +1,7 @@
 #pragma once
 #include "Config.h"
-#include "Link.h"
+#include <deque>
+#include <set>
 #include <lvgl.h>
 
 namespace ui {
@@ -8,7 +9,17 @@ extern bool touchPtt;
 extern unsigned page;
 bool begin();
 void home(const Profile& profile);
-void refresh(const Profile& profile, const Link& link, bool transmitting, bool usable, int battery);
+struct Dashboard {
+    uint32_t revision;
+    const String& status;
+    const std::string& speaker;
+    uint32_t speakerGroup;
+    const std::set<std::string>& clients;
+    const std::deque<std::string>& heard;
+    bool connected;
+    uint32_t monitorGroup = 0;
+};
+void refresh(const Profile& profile, const Dashboard& data, bool transmitting, bool usable, int battery);
 void message(const char* text);
 }
 

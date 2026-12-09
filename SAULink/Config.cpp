@@ -34,6 +34,7 @@ bool parseMonitors(const char* input, std::vector<uint32_t>& groups) {
     return true;
 }
 
+#ifndef SAULINK_DESKTOP
 namespace {
 struct StoredProfile {
     uint8_t version, remote, dark, ext, volume, gain;
@@ -64,7 +65,7 @@ Profile loadProfile(unsigned index) {
     p.dark = saved.dark;
     p.extPtt = saved.ext;
     p.volume = saved.volume;
-    p.gain = saved.gain;
+    p.gain = saved.gain > 100 ? 100 : saved.gain;
     return p;
 }
 
@@ -85,8 +86,9 @@ bool saveProfile(unsigned index, const Profile& p) {
     p.key.toCharArray(s.key, sizeof(s.key));
     p.monitors.toCharArray(s.monitors, sizeof(s.monitors));
     Preferences prefs;
-    return prefs.begin("saulink") &&
-           prefs.putBytes(profileKey(index).c_str(), &s, sizeof(s)) == sizeof(s);
+    if (!prefs.begin("saulink") ||
+        prefs.putBytes(profileKey(index).c_str(), &s, sizeof(s)) != sizeof(s)) return false;
+    return true;
 }
 
 unsigned activeProfile() {
@@ -100,3 +102,5 @@ bool selectProfile(unsigned index) {
     Preferences prefs;
     return index < ProfileCount && prefs.begin("saulink") && prefs.putUChar("active", index) == 1;
 }
+
+#endif

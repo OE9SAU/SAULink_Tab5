@@ -9,13 +9,13 @@ Arduino-ESP32 **3.3.2** basiert auf dem mitgelieferten ESP-IDF-5.5-SDK und hat e
 | Arduino CLI | 1.3.1 | [Release](https://github.com/arduino/arduino-cli/releases/tag/v1.3.1) |
 | Arduino-ESP32 | 3.3.2 | [Tab5-Variante](https://github.com/espressif/arduino-esp32/tree/3.3.2/variants/m5stack_tab5) |
 | M5Tab5 UserDemo, analysiert | `fe8aa051beb9385468f7e46b909e764169df3f7a` | [BSP](https://github.com/m5stack/M5Tab5-UserDemo/tree/fe8aa051beb9385468f7e46b909e764169df3f7a/platforms/tab5) |
-| M5Unified | 0.2.11, `28c6a1f03d05f3ff3216adc89b09c9328448ad53` | [Gerätetreiber](https://github.com/m5stack/M5Unified/tree/0.2.11) |
-| M5GFX | 0.2.18, `03565ccc96cb0b73c8b157f5ec3fbde439b034ad` | [DSI-Display und Touch](https://github.com/m5stack/M5GFX/tree/0.2.18) |
+| M5Unified | 0.2.29, `44952cb8e4ac88bf04ad23b9dfd6f4b05c788348` | [Gerätetreiber](https://github.com/m5stack/M5Unified/tree/0.2.29) |
+| M5GFX | 0.2.36, `7cb26b44ab31bb41a0a597196dd2c6d868869a21` | [DSI-Display und Touch](https://github.com/m5stack/M5GFX/tree/0.2.36) |
 | LVGL | 9.3.0, `c033a98afddd65aaafeebea625382a94020fe4a7` | [Upstream-Quellen](https://github.com/lvgl/lvgl/tree/v9.3.0) |
 | Opus | 1.5.2, `ddbe48383984d56acd9e1ab6a090c54ca6b735a6` | [Upstream-Quellen](https://github.com/xiph/opus/tree/v1.5.2) |
 | SVXLink Referenz | 24.02, `12c9d9b6378ebcc33418d21375485685fc2c89df` | [Referenzstand](https://github.com/sm0svx/svxlink/tree/24.02) |
 
-M5GFX enthält Tab5-Pfade für ILI9881C und ST7123. M5Unified konfiguriert die internen Audio- und Power-Komponenten. Die portable C-Implementierung von Opus baut für RISC-V ohne architekturspezifische Intrinsics. LVGL zeichnet RGB565 in einen 32-Zeilen-Puffer. Die Hardwaretestliste beschreibt die ausstehende Laufzeitprüfung der eingebundenen Treiber.
+M5GFX enthält Tab5-Pfade für ILI9881C, ST7121 und ST7123. M5Unified konfiguriert die internen Audio- und Power-Komponenten. Die portable C-Implementierung von Opus baut für RISC-V ohne architekturspezifische Intrinsics. LVGL zeichnet RGB565 in einen 8-Zeilen-Puffer im internen RAM. Die Hardwaretestliste beschreibt die ausstehende Laufzeitprüfung der eingebundenen Treiber.
 
 ## Reproduzierbarer Build unter Linux oder WSL
 

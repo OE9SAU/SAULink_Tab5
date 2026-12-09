@@ -2,13 +2,26 @@
 
 Benötigt werden ein **M5Stack Tab5 mit 16 MiB Flash**, ein USB-C-Datenkabel, Python 3 und PowerShell. Der Erstflash mit dem zusammengeführten Image überschreibt die bisherige ESP32-P4-Firmware samt Partitionstabelle, OTA-Metadaten und NVS. Vorhandene Einstellungen und Dateien sichern. Der ESP32-C6-WLAN-Koprozessor behält seine Firmware.
 
+## Flashmenü im Windows-Paket
+
+Das ZIP vollständig entpacken und PowerShell im entpackten Verzeichnis öffnen. Den seriellen Monitor schließen und Esptool installieren, falls es noch fehlt.
+
+```powershell
+py -m pip install esptool==5.1.0
+powershell -NoProfile -ExecutionPolicy Bypass -File .\SAULink-Flash.ps1
+```
+
+- **1 · Erstinstallation** schreibt das vollständige Image ab `0x0000`. Vorher fragt das Menü nach `LOESCHEN`.
+- **2 · App-Update** schreibt die App-BIN ab `0x10000` und erhält die Einstellungen. Voraussetzung sind das vorhandene SAULink-Flashlayout und ein aktiver Slot `app0`. Wenn du zuletzt per OTA aktualisiert hast und der aktive Slot unklar ist, nutze für das Update die OTA-Funktion.
+- **Enter** bricht ab.
+
 ## 1. Esptool installieren und Dateien prüfen
 
 PowerShell im entpackten Release-Verzeichnis öffnen.
 
 ```powershell
 py -m pip install esptool==5.1.0
-Get-FileHash -Algorithm SHA256 .\SAULink-Tab5-v0.1.0-merged.bin
+Get-FileHash -Algorithm SHA256 .\SAULink-Tab5-v0.1.1-merged.bin
 ```
 
 Den Hash mit `SHA256SUMS.txt` vergleichen. Für vorbefüllte Profile wäre ein separates Provisioning nötig. Das Release-Image verwendet leere WLAN- und Zugangsdaten.
@@ -21,7 +34,7 @@ Den Hash mit `SHA256SUMS.txt` vergleichen. Für vorbefüllte Profile wäre ein s
 
 ```powershell
 py -m esptool --chip esp32p4 --port COM7 flash-id
-py -m esptool --chip esp32p4 --port COM7 --baud 460800 write-flash 0x0 .\SAULink-Tab5-v0.1.0-merged.bin
+py -m esptool --chip esp32p4 --port COM7 --baud 460800 write-flash 0x0 .\SAULink-Tab5-v0.1.1-merged.bin
 ```
 
 Falls die Übertragung bei 460800 Baud Fehler meldet, mit `--baud 115200` wiederholen. Nach erfolgreicher Überprüfung durch Esptool das Tab5 neu starten, falls es im Downloadmodus bleibt. Im Hauptbildschirm erscheint **Profil konfigurieren**. Anweisungen des Herstellers zum Downloadmodus stehen auf der Produktseite. [M5Stack Tab5](https://docs.m5stack.com/en/products/sku/k145)
@@ -33,7 +46,12 @@ Falls die Übertragung bei 460800 Baud Fehler meldet, mit `--baud 115200` wieder
 | `0x0000` | Startadresse für das zusammengeführte Image |
 | `0x2000` | ESP32-P4-Bootloader |
 | `0x8000` | Partitionstabelle |
+| `0x9000` | NVS mit WLAN- und Verbindungsprofilen |
 | `0xE000` | Initiale OTA-Metadaten |
 | `0x10000` | App 0 beim Erstflash |
 
-Die separate Datei `SAULink-Tab5-v0.1.0-ota.bin` ist für den eingebauten OTA-Dialog vorgesehen. Beim USB-Erstflash das zusammengeführte Image verwenden.
+Die App-BIN aus dem Paket ist zusätzlich für den eingebauten OTA-Dialog geeignet, wenn sie gemäß der Konfigurationsanleitung per HTTPS bereitgestellt wird.
+
+## App-Test mit vorhandenen Profilen
+
+Bei bereits installiertem SAULink-Flashlayout und aktivem Slot app0 kann eine ausgewiesene Test-App als einzelne BIN nach `0x10000` geschrieben werden. Das erhält NVS und Einstellungen. Für reguläre Updates erhält auch die OTA-Funktion die Profile. Das zusammengeführte 16-MiB-Image ist für den Erstflash vorgesehen und überschreibt die NVS-Partition.

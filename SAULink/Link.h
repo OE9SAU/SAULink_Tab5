@@ -37,6 +37,12 @@ class Link {
     void authenticate(wire::Reader& data, bool remoteMode);
     bool readNodes(wire::Reader& data, std::set<std::string>& result);
     void updateSpeaker();
+    void followMonitor();
+    void subscribeMonitor();
+    void selectReflectorGroup(uint32_t group);
+    std::vector<uint32_t> monitored;
+    uint32_t monitorGroup = 0;
+    bool transmitPriority = false;
     void setStatus(const char* status);
 public:
     std::function<void(const uint8_t*, size_t)> onAudio;
@@ -45,12 +51,14 @@ public:
     void poll();
     bool ready() const { return state == State::Ready; }
     bool transmitting() const { return keyed; }
+    uint32_t monitoredReceiveGroup() const { return monitorGroup; }
     const String& status() const { return statusText; }
     uint32_t revision() const { return revisionNumber; }
     const auto& currentSpeaker() const { return speaker; }
     uint32_t currentSpeakerGroup() const { return speakerGroup; }
     const auto& clients() const { return nodes; }
     const auto& lastHeard() const { return heard; }
+    void prioritizeTransmit(bool held);
     void ptt(bool down);
     void audio(const uint8_t* data, size_t size);
     void talkgroup(uint32_t group);

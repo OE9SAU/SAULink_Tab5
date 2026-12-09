@@ -13,12 +13,15 @@ class Audio {
     OpusEncoder* encoder = nullptr;
     OpusDecoder* decoder = nullptr;
     std::array<int16_t, Frame> mic{};
+    std::array<std::array<int16_t, Frame * 2>, 2> capture{};
+    unsigned captureHead = 0, pending = 0;
+    unsigned measuredFrames = 0, peak = 0, clipped = 0;
     std::array<Samples, 3> speaker{};
     std::deque<Decoded> receiveQueue;
     unsigned speakerSlot = 0, digitSamples = 0;
     int row = 0, column = 0;
     bool toneOnly = false;
-    bool recording = false, tx = false, microphone = false, playback = false;
+    bool tx = false, microphone = false, playback = false;
     void encode();
 public:
     std::function<void(const uint8_t*, size_t)> send;

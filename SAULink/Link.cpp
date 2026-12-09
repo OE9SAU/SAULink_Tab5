@@ -32,7 +32,7 @@ void Link::disconnect(const char* why) {
     nodes.clear();
     speaker.clear();
     activeTalkers.clear();
-    speakerGroup = 0;
+    speakerGroup = monitorGroup = 0;
     sendSeq = nextSeq = clientId = 0;
     retry = millis() + 4000;
     setStatus(why);
@@ -43,6 +43,8 @@ void Link::disconnect(const char* why) {
 void Link::configure(const Profile& profile) {
     disconnect("Profil geladen");
     settings = profile;
+    transmitPriority = false;
+    if (!parseMonitors(settings.monitors.c_str(), monitored)) monitored.clear();
     heard.clear();
     retry = millis();
 }
@@ -200,13 +202,6 @@ void Link::reflect(uint32_t type, Reader& data) {
         wire::string(json, "{}");
         tx(111, json);
         talkgroup(settings.tg);
-        std::vector<uint32_t> groups;
-        if (parseMonitors(settings.monitors.c_str(), groups)) {
-            Bytes monitor;
-            wire::be(monitor, groups.size(), 2);
-            for (auto group : groups) wire::be(monitor, group, 4);
-            tx(107, monitor);
-        }
         if (state != State::Down) datagram(1);
         return;
     }
@@ -228,6 +223,7 @@ void Link::reflect(uint32_t type, Reader& data) {
                     if (it->second == name) it = activeTalkers.erase(it);
                     else ++it;
                 }
+                followMonitor();
                 updateSpeaker();
             }
             break;
@@ -247,6 +243,7 @@ void Link::reflect(uint32_t type, Reader& data) {
                 if (found != activeTalkers.end() && found->second == name)
                     activeTalkers.erase(found);
             }
+            followMonitor();
             updateSpeaker();
             break;
         }
@@ -346,8 +343,17 @@ void Link::receiveUdp() {
     }
 }
 
+void Link::prioritizeTransmit(bool held) {
+    transmitPriority = held;
+    if (!held || !monitorGroup) return;
+    // V2 has no TG selection acknowledgement. A fresh session cannot send
+    // audio to the previous monitored group while the new selection is pending.
+    disconnect("PTT: zurueck zur eingestellten TG");
+    retry = millis();
+}
+
 void Link::ptt(bool down) {
-    if (!ready() || keyed == down) return;
+    if (!ready() || keyed == down || (down && monitorGroup)) return;
     keyed = down;
     if (down) {
         flushPending = false;
@@ -372,18 +378,54 @@ void Link::audio(const uint8_t* data, size_t size) {
 }
 
 void Link::updateSpeaker() {
-    auto active = activeTalkers.find(settings.tg);
+    auto active = activeTalkers.find(monitorGroup ? monitorGroup : settings.tg);
     if (active == activeTalkers.end()) active = activeTalkers.begin();
     speakerGroup = active == activeTalkers.end() ? 0 : active->first;
     speaker = active == activeTalkers.end() ? "" : active->second;
 }
 
-void Link::talkgroup(uint32_t group) {
-    settings.tg = group;
-    if (settings.remote || (!ready() && state != State::Udp)) return;
+void Link::selectReflectorGroup(uint32_t group) {
     Bytes value;
     wire::be(value, group, 4);
     tx(106, value);
+}
+
+void Link::subscribeMonitor() {
+    Bytes monitor;
+    // Keep receiving activity updates for the selected TG while listening elsewhere.
+    const bool includeSelected = !monitored.empty() &&
+        std::find(monitored.begin(), monitored.end(), settings.tg) == monitored.end();
+    wire::be(monitor, monitored.size() + includeSelected, 2);
+    for (const auto group : monitored) wire::be(monitor, group, 4);
+    if (includeSelected) wire::be(monitor, settings.tg, 4);
+    tx(107, monitor);
+}
+
+void Link::followMonitor() {
+    if (settings.remote || keyed || transmitPriority || (!ready() && state != State::Udp)) return;
+    uint32_t next = 0;
+    if (!activeTalkers.count(settings.tg)) {
+        if (monitorGroup && activeTalkers.count(monitorGroup)) next = monitorGroup;
+        else {
+            for (const auto group : monitored) {
+                if (activeTalkers.count(group)) {
+                    next = group;
+                    break;
+                }
+            }
+        }
+    }
+    if (next == monitorGroup) return;
+    monitorGroup = next;
+    selectReflectorGroup(next ? next : settings.tg);
+}
+
+void Link::talkgroup(uint32_t group) {
+    settings.tg = group;
+    monitorGroup = 0;
+    if (settings.remote || (!ready() && state != State::Udp)) return;
+    selectReflectorGroup(group);
+    subscribeMonitor();
     updateSpeaker();
     ++revisionNumber;
 }

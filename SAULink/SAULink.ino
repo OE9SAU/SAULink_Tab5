@@ -9,10 +9,19 @@
 #include "Ota.h"
 #include "Ui.h"
 #include <atomic>
+#include <esp_attr.h>
+#include <esp_system.h>
+#include <cstdio>
 
-SET_LOOP_TASK_STACK_SIZE(24 * 1024);
+// Opus SILK uses stack scratch space during TX.
+SET_LOOP_TASK_STACK_SIZE(64 * 1024);
 
 namespace {
+constexpr uint32_t WifiStartupMarker = 0x5344494f;
+RTC_NOINIT_ATTR uint32_t wifiStartup;
+bool wifiEnabled = false;
+bool wifiRequested = false;
+uint32_t monitorPttDeadline = 0;
 constexpr int ExternalPttPin = 53;
 constexpr uint32_t MaxTxDuration = 60000;
 Link radioLink;
@@ -36,6 +45,7 @@ void connectProfile() {
     audio.transmit(false);
     ui::touchPtt = false;
     armed = false;
+    monitorPttDeadline = 0;
     toneUntil = 0;
     externalRaw = externalPressed = false;
     if (profile.extPtt) pinMode(ExternalPttPin, INPUT_PULLUP);
@@ -43,11 +53,7 @@ void connectProfile() {
     radioLink.configure(profile);
     audio.gain = profile.gain;
     M5.Speaker.setVolume(profile.volume);
-    const bool same = WiFi.status() == WL_CONNECTED && WiFi.SSID() == profile.ssid;
-    if (!same) {
-        WiFi.disconnect();
-        if (profile.ssid.length()) WiFi.begin(profile.ssid.c_str(), profile.password.c_str());
-    }
+    wifiRequested = profile.ssid.length() != 0;
     wifiRetry = millis();
 }
 
@@ -59,7 +65,6 @@ void apply(unsigned index, const Profile& next) {
     }
     profile = next;
     active = index;
-    WiFi.disconnect();
     connectProfile();
     ui::home(profile);
 }
@@ -76,6 +81,7 @@ void selectTg(uint32_t group) {
 
 void digit(char value) {
     if (otaBusy.load()) return;
+    if (radioLink.monitoredReceiveGroup()) { ui::message("Monitor-TG: nur Empfang."); return; }
     if (!radioLink.ready() || !audioOk) { ui::message("Keine Sprachverbindung."); return; }
     if (profile.remote) { radioLink.dtmf(value); return; }
     if (toneUntil && static_cast<int32_t>(millis() - toneUntil) < 0) return;
@@ -91,6 +97,8 @@ void level(bool volume, unsigned value, bool save) {
     if (volume) {
         profile.volume = value;
         M5.Speaker.setVolume(value);
+        if (save)
+            printf("SAULink: Lautsprecherpegel %u/255\n", static_cast<unsigned>(M5.Speaker.getVolume()));
     } else {
         profile.gain = value;
         audio.gain = value;
@@ -126,25 +134,38 @@ void startOta(const String& url, const String& hash) {
 }
 
 void setup() {
+    Serial.begin(115200);
+    const auto reset = esp_reset_reason();
+    const bool wifiCrash = wifiStartup == WifiStartupMarker &&
+        (reset == ESP_RST_PANIC || reset == ESP_RST_SW ||
+         reset == ESP_RST_TASK_WDT || reset == ESP_RST_INT_WDT || reset == ESP_RST_WDT);
+    wifiStartup = 0;
+    puts("SAULink: Display initialisieren");
     auto cfg = M5.config();
     cfg.internal_mic = true;
     cfg.internal_spk = true;
     M5.begin(cfg);
     M5.Display.setBrightness(160);
     displayOk = ui::begin();
-    if (!displayOk) return;
-    audioOk = audio.begin();
-    radioLink.onAudio = [](const auto* data, size_t size) { audio.receive(data, size); };
-    radioLink.onReceiveEnd = []() { audio.endReceive(); };
-    audio.send = [](const auto* data, size_t size) { radioLink.audio(data, size); };
-    WiFi.mode(WIFI_STA);
-    WiFi.setAutoReconnect(true);
-    WiFi.setSleep(false);
+    if (!displayOk) { puts("SAULink: LVGL-Initialisierung fehlgeschlagen"); return; }
     app::active = activeProfile();
     app::profile = loadProfile(app::active);
     app::connectProfile();
     ui::home(app::profile);
+    lv_refr_now(nullptr);
+    puts("SAULink: Display bereit, Audio initialisieren");
+    audioOk = audio.begin();
+    radioLink.onAudio = [](const auto* data, size_t size) { audio.receive(data, size); };
+    radioLink.onReceiveEnd = []() { audio.endReceive(); };
+    audio.send = [](const auto* data, size_t size) { radioLink.audio(data, size); };
     if (!audioOk) ui::message("Audiogeraet konnte nicht gestartet werden.");
+    if (wifiCrash) {
+        wifiRequested = false;
+        puts("SAULink: WLAN nach Startabbruch pausiert");
+        ui::message("WLAN pausiert. In Einstellungen erneut verbinden.");
+    } else if (!wifiRequested) {
+        puts("SAULink: WLAN wartet auf Profil");
+    }
 }
 
 void loop() {
@@ -160,14 +181,39 @@ void loop() {
     if (const auto* failure = otaFailure.exchange(nullptr)) ui::message(failure);
     if (otaBusy.load()) { delay(5); return; }
 
-    const bool wifi = WiFi.status() == WL_CONNECTED;
-    if (wifi && !sawWifi) configTime(0, 0, "pool.ntp.org", "time.cloudflare.com");
+    if (wifiRequested) {
+        wifiRequested = false;
+        wifiStartup = WifiStartupMarker;
+        if (!wifiEnabled) {
+            puts("SAULink: WLAN SDIO CLK=12 CMD=13 D0=11 D1=10 D2=9 D3=8 RST=15");
+            wifiEnabled = WiFi.setPins(12, 13, 11, 10, 9, 8, 15) && WiFi.mode(WIFI_STA);
+            if (wifiEnabled) {
+                WiFi.setAutoReconnect(true);
+                WiFi.setSleep(false);
+            }
+        }
+        if (wifiEnabled) {
+            WiFi.disconnect();
+            WiFi.begin(app::profile.ssid.c_str(), app::profile.password.c_str());
+            wifiRetry = millis();
+        } else {
+            wifiStartup = 0;
+            puts("SAULink: WLAN-Initialisierung fehlgeschlagen");
+            ui::message("WLAN-Initialisierung fehlgeschlagen.");
+        }
+    }
+
+    const bool wifi = wifiEnabled && WiFi.status() == WL_CONNECTED;
+    if (wifiStartup && (wifi || millis() - wifiRetry >= 15000)) wifiStartup = 0;
+    if (wifi && !sawWifi) {
+        printf("SAULink: WLAN verbunden, IP %s\n", WiFi.localIP().toString().c_str());
+        configTime(0, 0, "pool.ntp.org", "time.cloudflare.com");
+    }
     sawWifi = wifi;
-    if (!wifi && app::profile.ssid.length() && time - wifiRetry >= 15000) {
-        wifiRetry = time;
+    if (wifiEnabled && !wifi && app::profile.ssid.length() && millis() - wifiRetry >= 15000) {
+        wifiRetry = millis();
         WiFi.reconnect();
     }
-    radioLink.poll();
     const bool raw = app::profile.extPtt && digitalRead(ExternalPttPin) == LOW;
     if (raw != externalRaw) {
         externalRaw = raw;
@@ -177,8 +223,16 @@ void loop() {
     if (toneUntil && static_cast<int32_t>(time - toneUntil) >= 0) toneUntil = 0;
     const bool physical = ui::touchPtt || externalPressed;
     if (!physical && !toneUntil) armed = true;
-    const bool usable = audioOk && radioLink.ready();
-    if (!usable || (radioLink.transmitting() && time - txStart >= MaxTxDuration)) {
+    if (!physical || ui::page != 0) monitorPttDeadline = 0;
+    const bool wantsPtt = audioOk && armed && physical && ui::page == 0;
+    if (wantsPtt && radioLink.monitoredReceiveGroup()) monitorPttDeadline = time + 8000;
+    radioLink.prioritizeTransmit(wantsPtt);
+    radioLink.poll();
+    const bool usable = audioOk && radioLink.ready() && !radioLink.monitoredReceiveGroup();
+    const bool waitingForGroup = monitorPttDeadline &&
+        static_cast<int32_t>(millis() - monitorPttDeadline) < 0;
+    if (usable || !waitingForGroup) monitorPttDeadline = 0;
+    if ((!usable && !waitingForGroup) || (radioLink.transmitting() && time - txStart >= MaxTxDuration)) {
         armed = false;
         toneUntil = 0;
     }
@@ -193,6 +247,8 @@ void loop() {
         } else armed = false;
     }
     audio.poll();
-    ui::refresh(app::profile, radioLink, radioLink.transmitting(), usable, battery);
+    const ui::Dashboard dashboard{radioLink.revision(), radioLink.status(), radioLink.currentSpeaker(),
+        radioLink.currentSpeakerGroup(), radioLink.clients(), radioLink.lastHeard(), radioLink.ready(), radioLink.monitoredReceiveGroup()};
+    ui::refresh(app::profile, dashboard, radioLink.transmitting(), usable, battery);
     delay(2);
 }

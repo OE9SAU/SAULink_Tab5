@@ -1,5 +1,11 @@
 # Versionshistorie
 
+## v0.1.1 · 9. Dezember 2026
+
+Zusammengeführtes Erstflash-Image mit dem aktuellen Audioprofil ohne Kompressor.
+
+Mic IN und Audio OUT zeigen den eingestellten Pegel in Prozent. Der ES7210 wird bei Sendestart auf 37,5 dB analogen Gain gesetzt. Das Mikrofonsignal erhält bis zu +6 dB und das Lautsprechersignal bis zu +12 dB digitale Verstärkung mit Begrenzung bei hohen Spitzen. Gespeicherte Pegel werden übernommen. Frühere Mic-IN-Werte über 100 % werden auf 100 % begrenzt.
+
 ## v0.1.0 · 7. Dezember 2026
 
 Erster Entwicklungsbuild für M5Stack Tab5. Er enthält native LVGL-Oberfläche, SVXReflector 2.0 und RemoteTrx 2.8, Opus-Audio, Profile, PTT, DTMF, Talkgroup-Aktivität sowie HTTPS-OTA. ESP32-P4-Build und Host-Interop werden im Prüfbericht ausgewiesen. Der Abnahmestatus am Tab5 bleibt offen.

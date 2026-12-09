@@ -1,6 +1,9 @@
 #pragma once
 #include <Arduino.h>
+#ifndef SAULINK_DESKTOP
 #include <Preferences.h>
+#endif
+#include <string>
 #include <vector>
 
 struct Profile {

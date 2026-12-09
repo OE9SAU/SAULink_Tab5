@@ -1,8 +1,13 @@
 #include "Ui.h"
-#include "Ota.h"
+#ifdef SAULINK_DESKTOP
+#include <src/drivers/sdl/lv_sdl_window.h>
+#include <src/drivers/sdl/lv_sdl_mouse.h>
+#else
 #include <M5Unified.h>
 #include <esp_heap_caps.h>
+#endif
 #include <string>
+#include <cstring>
 
 namespace ui {
 bool touchPtt = false;
@@ -97,6 +102,7 @@ void reset(unsigned next, const char* title) {
     lv_obj_set_width(feedback, 1218);
     lv_label_set_long_mode(feedback, LV_LABEL_LONG_DOT);
 }
+#ifndef SAULINK_DESKTOP
 void displayFlush(lv_display_t* display, const lv_area_t* area, uint8_t* pixels) {
     const auto width = lv_area_get_width(area);
     const auto height = lv_area_get_height(area);
@@ -110,6 +116,7 @@ void inputRead(lv_indev_t*, lv_indev_data_t* data) {
     data->point.x = touch.x;
     data->point.y = touch.y;
 }
+#endif
 void back(lv_event_t*) { home(app::profile); }
 
 void keyboardEvent(lv_event_t* event) {
@@ -301,30 +308,57 @@ void updateRows(lv_obj_t* table, const auto& entries, bool remote) {
         lv_table_set_cell_ctrl(table, row++, 0, LV_TABLE_CELL_CTRL_TEXT_CROP);
     }
 }
-void slider(const char* title, int x, int position, int max, bool volume) {
-    label(root, title, x, 606, muted(), &lv_font_montserrat_16);
+struct LevelControl {
+    const char* title;
+    bool volume;
+    lv_obj_t* caption = nullptr;
+};
+
+LevelControl outputLevel{"Audio OUT", true};
+LevelControl inputLevel{"Mic IN", false};
+
+void levelLabel(LevelControl& setting, unsigned value) {
+    const auto percent = setting.volume ? (value * 100 + 127) / 255 : value;
+    lv_label_set_text_fmt(setting.caption, "%s %u%%", setting.title, percent);
+}
+
+void slider(LevelControl& setting, int x, int position) {
+    setting.caption = label(root, setting.title, x, 606, muted(), &lv_font_montserrat_16);
+    levelLabel(setting, position);
     auto* control = lv_slider_create(root);
     lv_obj_set_pos(control, x + 6, 644);
     lv_obj_set_size(control, 210, 12);
-    lv_slider_set_range(control, 0, max);
+    lv_slider_set_range(control, 0, setting.volume ? 255 : 100);
     lv_slider_set_value(control, position, LV_ANIM_OFF);
     lv_obj_add_event_cb(control, [](lv_event_t* event) {
         const auto code = lv_event_get_code(event);
-        if (code != LV_EVENT_VALUE_CHANGED && code != LV_EVENT_RELEASED) return;
-        app::level(lv_event_get_user_data(event) != nullptr,
-                   lv_slider_get_value(lv_event_get_target_obj(event)), code == LV_EVENT_RELEASED);
-    }, LV_EVENT_ALL, volume ? reinterpret_cast<void*>(1) : nullptr);
+        if (code != LV_EVENT_VALUE_CHANGED && code != LV_EVENT_RELEASED &&
+            code != LV_EVENT_PRESS_LOST) return;
+        auto& setting = *static_cast<LevelControl*>(lv_event_get_user_data(event));
+        const auto level = lv_slider_get_value(lv_event_get_target_obj(event));
+        levelLabel(setting, level);
+        app::level(setting.volume, level, code != LV_EVENT_VALUE_CHANGED);
+    }, LV_EVENT_ALL, &setting);
 }
 }
 
 bool begin() {
+#ifdef SAULINK_DESKTOP
+    lv_init();
+    auto* display = lv_sdl_window_create(1280, 720);
+    if (!display) return false;
+    lv_sdl_window_set_title(display, "SAULink Tab5 v0.1.1 | WSL-UI-Test");
+    lv_indev_set_display(lv_sdl_mouse_create(), display);
+#else
     if (M5.Display.width() != 1280) M5.Display.setRotation(1);
     if (M5.Display.width() != 1280 || M5.Display.height() != 720) M5.Display.setRotation(3);
     if (M5.Display.width() != 1280 || M5.Display.height() != 720) return false;
+    M5.Display.setRotation(M5.Display.getRotation() ^ 2);
     lv_init();
-    constexpr size_t bytes = 1280 * 32 * sizeof(uint16_t);
-    auto* buffer = heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
-    if (!buffer) buffer = heap_caps_malloc(bytes, MALLOC_CAP_8BIT);
+    // Use internal RAM so pixel transfers into the panel's PSRAM framebuffer
+    // do not also read their source from PSRAM.
+    constexpr size_t bytes = 1280 * 8 * sizeof(uint16_t);
+    auto* buffer = heap_caps_malloc(bytes, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
     if (!buffer) return false;
     lv_tick_set_cb(millis);
     auto* display = lv_display_create(1280, 720);
@@ -335,6 +369,7 @@ bool begin() {
     auto* input = lv_indev_create();
     lv_indev_set_type(input, LV_INDEV_TYPE_POINTER);
     lv_indev_set_read_cb(input, inputRead);
+#endif
     root = lv_screen_active();
     return true;
 }
@@ -388,29 +423,29 @@ void home(const Profile& profile) {
     textStyle(lv_obj_get_child(ptt, 0), InkWhite, &lv_font_montserrat_36);
     lv_obj_remove_flag(ptt, LV_OBJ_FLAG_PRESS_LOCK);
     lv_obj_add_event_cb(ptt, pttEvent, LV_EVENT_ALL, nullptr);
-    slider("Lautstaerke", 30, profile.volume, 255, true);
-    slider("Mikrofonpegel", 300, profile.gain, 250, false);
-    label(root, "v0.1.0", 1170, 686, muted(), &lv_font_montserrat_16);
+    slider(outputLevel, 30, profile.volume);
+    slider(inputLevel, 300, profile.gain);
+    label(root, "v0.1.1", 1170, 686, muted(), &lv_font_montserrat_16);
 }
 
-void refresh(const Profile& profile, const Link& link, bool tx, bool usable, int battery) {
+void refresh(const Profile& profile, const Dashboard& data, bool tx, bool usable, int battery) {
     if (page != Home) return;
-    if (shownRevision != link.revision()) {
-        shownRevision = link.revision();
-        const String detail = link.status() + "  /  Profil " + (app::active + 1) +
+    if (shownRevision != data.revision) {
+        shownRevision = data.revision;
+        const String detail = data.status + "  /  Profil " + String(app::active + 1) +
             (profile.call.length() ? "  /  " + profile.call : "");
         lv_label_set_text(linkStatus, detail.c_str());
-        auto current = link.currentSpeaker();
-        if (!current.empty() && link.currentSpeakerGroup())
-            current += " / TG " + std::to_string(link.currentSpeakerGroup());
+        auto current = data.speaker;
+        if (!current.empty() && data.speakerGroup)
+            current += " / TG " + std::to_string(data.speakerGroup);
         lv_label_set_text(speakerStatus, current.empty() ? "-" : current.c_str());
-        lv_obj_set_style_text_color(linkStatus, lv_color_hex(link.ready() ?
+        lv_obj_set_style_text_color(linkStatus, lv_color_hex(data.connected ?
                                     (paletteDark ? 0x67D995 : 0x147042) : muted()), 0);
-        updateRows(clientList, link.clients(), profile.remote);
-        updateRows(heardList, link.lastHeard(), profile.remote);
+        updateRows(clientList, data.clients, profile.remote);
+        updateRows(heardList, data.heard, profile.remote);
     }
     if (!profile.remote) {
-        const String group = "TG " + String(profile.tg);
+        const String group = data.monitorGroup ? "Monitor RX / TG " + String(data.monitorGroup) : "TG " + String(profile.tg);
         if (group != lv_label_get_text(groupStatus)) lv_label_set_text(groupStatus, group.c_str());
     }
     const String power = battery >= 0 && battery <= 100 ? String(battery) + "%" : "--%";
@@ -419,8 +454,11 @@ void refresh(const Profile& profile, const Link& link, bool tx, bool usable, int
         displayedTx = tx;
         displayedUsable = usable;
         lv_obj_set_style_bg_color(ptt, lv_color_hex(tx ? Red : usable ? Accent : 0x4E626A), 0);
-        lv_label_set_text(lv_obj_get_child(ptt, 0), tx ? "SENDEN" : usable ? "PTT halten" : "PTT offline");
     }
+    auto* pttText = lv_obj_get_child(ptt, 0);
+    const char* text = tx ? "SENDEN" : data.monitorGroup ? "PTT / Eigene TG" :
+                       usable ? "PTT halten" : "PTT offline";
+    if (std::strcmp(lv_label_get_text(pttText), text) != 0) lv_label_set_text(pttText, text);
 }
 
 void message(const char* text) {
