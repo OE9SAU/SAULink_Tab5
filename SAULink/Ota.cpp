@@ -49,10 +49,29 @@ bool readHttps(const char* url, size_t limit, String& body) {
     return valid;
 }
 
+constexpr std::string_view GithubRaw = "https://raw.githubusercontent.com/OE9SAU/SAULink_Tab5/";
+
+bool githubAppPath(std::string_view url) {
+    if (url.substr(0, GithubRaw.size()) != GithubRaw) return false;
+    url.remove_prefix(GithubRaw.size());
+    const auto slash = url.find('/');
+    const auto revision = url.substr(0, slash);
+    if (slash == std::string_view::npos || revision.empty() || revision == "." || revision == ".." ||
+        revision.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_.") != std::string_view::npos)
+        return false;
+    url.remove_prefix(slash + 1);
+    constexpr std::string_view prefix = "release/SAULink-Tab5-";
+    return url.size() > prefix.size() + 8 && url.substr(0, prefix.size()) == prefix &&
+        url.substr(url.size() - 8) == "-app.bin" &&
+        url.substr(prefix.size()).find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_.") == std::string_view::npos;
+}
+
 }
 
 bool validOtaRequest(const String& url, const String& hash) {
-    if (!url.startsWith("https://") || url.length() <= 8 || hash.length() != 64) return false;
+    if (!url.startsWith("https://") || url.length() <= 8) return false;
+    if (hash.isEmpty()) return githubAppPath(url.c_str());
+    if (hash.length() != 64) return false;
     for (unsigned i = 0; i < hash.length(); ++i)
         if (hexValue(hash[i]) < 0) return false;
     return true;
@@ -61,6 +80,16 @@ bool validOtaRequest(const String& url, const String& hash) {
 const char* installOta(const String& url, const String& hash, OtaProgress progress) {
     if (!validOtaRequest(url, hash)) return "HTTPS-URL oder SHA-256 ungueltig";
     if (std::time(nullptr) < 1700000000) return "Uhrzeit fehlt. WLAN / NTP pruefen.";
+    if (hash.isEmpty()) {
+        const auto separator = url.lastIndexOf('/');
+        const String filename = url.substring(separator + 1);
+        String sums;
+        if (!readHttps((url.substring(0, separator + 1) + "SHA256SUMS.txt").c_str(), 8192, sums))
+            return "GitHub-Pruefsummen fehlen.";
+        const auto digest = ota::appChecksum({sums.c_str(), sums.length()}, filename.c_str());
+        if (digest.size() != 64) return "Pruefsumme der App-BIN fehlt.";
+        return installOta(url, String(digest.data(), digest.size()), progress);
+    }
     const auto* partition = esp_ota_get_next_update_partition(nullptr);
     if (!partition) return "Keine OTA-Partition";
     esp_http_client_config_t options{};
@@ -141,12 +170,7 @@ const char* installGithubOta(OtaProgress progress) {
     const String path = String("https://raw.githubusercontent.com/OE9SAU/SAULink_Tab5/") +
         releaseTag + "/release/";
     const String filename = "SAULink-Tab5-" + releaseTag.substring(ota::TagPrefix.size()) + "-app.bin";
-    String sums;
-    if (!readHttps((path + "SHA256SUMS.txt").c_str(), 8192, sums))
-        return "GitHub-Pruefsummen fehlen.";
-    const auto digest = ota::appChecksum({sums.c_str(), sums.length()}, filename.c_str());
-    if (digest.empty()) return "Pruefsumme der App-BIN fehlt.";
-    return installOta(path + filename, String(digest.data(), digest.size()), progress);
+    return installOta(path + filename, "", progress);
 }
 
 void confirmRunningImage() {

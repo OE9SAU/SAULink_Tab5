@@ -16,6 +16,7 @@ bool touchPtt = false;
 unsigned page = 0;
 namespace {
 enum { Home, Settings, Dtmf, Update };
+constexpr int DashboardOffset = 26;
 enum Field { Ssid, Password, Host, Port, Call, Key, Group, Monitor, Https, Sha, FieldCount };
 lv_obj_t* root;
 lv_obj_t* keyboard;
@@ -261,12 +262,13 @@ void dtmfEvent(lv_event_t*) {
 }
 void otaEvent(lv_event_t*) {
     reset(Update, "Firmware-Update");
-    button("Zurueck", 1050, 82, 194, 50, back);
-    field(Https, "HTTPS-URL der App-BIN", "", 30, 161, 400, false, false, 1200);
-    field(Sha, "SHA-256 (64 Hex-Zeichen)", "", 30, 254, 64, false, false, 1200);
-    button("Manuell installieren", 30, 365, 290, 60,
+    label(root, (std::string("Aktuelle Version ") + FirmwareVersion).c_str(), 30, 132, fg());
+    button("Zurueck", 1050, 120, 194, 50, back);
+    field(Https, "HTTPS-URL der App-BIN", "", 30, 199, 400, false, false, 1200);
+    field(Sha, "SHA-256 (bei SAULink-GitHub-URL optional)", "", 30, 292, 64, false, false, 1200);
+    button("Manuell installieren", 30, 403, 290, 60,
         [](lv_event_t*) { app::startOta(value(Https), value(Sha)); });
-    button("GitHub-Update installieren", 340, 365, 390, 60,
+    button("GitHub-Update installieren", 340, 403, 390, 60,
         [](lv_event_t*) { app::startGithubOta(); });
 }
 void pttEvent(lv_event_t* event) {
@@ -347,10 +349,10 @@ void levelLabel(LevelControl& setting, unsigned value) {
 }
 
 void slider(LevelControl& setting, int x, int position) {
-    setting.caption = label(root, setting.title, x, 606, muted(), &lv_font_montserrat_16);
+    setting.caption = label(root, setting.title, x, 606 + DashboardOffset, muted(), &lv_font_montserrat_16);
     levelLabel(setting, position);
     auto* control = lv_slider_create(root);
-    lv_obj_set_pos(control, x + 6, 644);
+    lv_obj_set_pos(control, x + 6, 644 + DashboardOffset);
     lv_obj_set_size(control, 210, 12);
     lv_slider_set_range(control, 0, setting.volume ? 255 : 100);
     lv_slider_set_value(control, position, LV_ANIM_OFF);
@@ -420,43 +422,43 @@ void home(const Profile& profile) {
     button("OTA", 804, 20, 119, 49, otaEvent);
     button("Einstellungen", 942, 20, 195, 49, settingsEvent);
     batteryStatus = label(root, "", 1158, 30, fg());
-    linkStatus = label(root, "", 31, 89, muted());
+    linkStatus = label(root, "", 31, 89 + DashboardOffset, muted());
     lv_obj_set_width(linkStatus, 1200);
     lv_label_set_long_mode(linkStatus, LV_LABEL_LONG_DOT);
 
-    auto* speakerCard = card("Aktueller Sprecher", 30, 132, 690, 99);
+    auto* speakerCard = card("Aktueller Sprecher", 30, 132 + DashboardOffset, 690, 99);
     speakerStatus = label(speakerCard, "", 17, 42, fg(), &lv_font_montserrat_36);
     lv_obj_set_width(speakerStatus, 658);
     lv_label_set_long_mode(speakerStatus, LV_LABEL_LONG_DOT);
-    auto* tgCard = card(profile.remote ? "RemoteTrx" : "Talkgroup", 742, 132, 506, 99);
+    auto* tgCard = card(profile.remote ? "RemoteTrx" : "Talkgroup", 742, 132 + DashboardOffset, 506, 99);
     groupStatus = label(tgCard, profile.remote ? "Audio und PTT" : "", 17, 44, fg(),
                         &lv_font_montserrat_26);
     if (!profile.remote) {
-        field(Group, "Talkgroup waehlen", String(profile.tg).c_str(), 745, 250, 10, false, true, 319);
-        button("Waehlen", 1080, 272, 165, 40, [](lv_event_t*) {
+        field(Group, "Talkgroup waehlen", String(profile.tg).c_str(), 745, 250 + DashboardOffset, 10, false, true, 319);
+        button("Waehlen", 1080, 272 + DashboardOffset, 165, 40, [](lv_event_t*) {
             uint32_t group;
             if (parseNumber(value(Group), UINT32_MAX, group) && group) app::selectTg(group);
             else message("Talkgroup muss eine positive Ganzzahl sein.");
         });
         auto monitor = String("Monitoring: ") + (profile.monitors.length() ? profile.monitors : "-");
-        auto* note = label(root, monitor.c_str(), 746, 334, muted(), &lv_font_montserrat_16);
+        auto* note = label(root, monitor.c_str(), 746, 334 + DashboardOffset, muted(), &lv_font_montserrat_16);
         lv_obj_set_width(note, 490);
         lv_label_set_long_mode(note, LV_LABEL_LONG_DOT);
     } else {
-        label(root, "Talkgroups und Clientlisten stehen in RemoteTrx", 744, 260, muted(),
+        label(root, "Talkgroups und Clientlisten stehen in RemoteTrx", 744, 260 + DashboardOffset, muted(),
               &lv_font_montserrat_16);
-        label(root, "nicht zur Verfuegung.", 744, 283, muted(), &lv_font_montserrat_16);
+        label(root, "nicht zur Verfuegung.", 744, 283 + DashboardOffset, muted(), &lv_font_montserrat_16);
     }
 
-    auto* heardCard = card("Last Heard", 30, 253, 334, 275);
+    auto* heardCard = card("Last Heard", 30, 253 + DashboardOffset, 334, 275);
     heardList = scrollingList(heardCard, 334);
-    auto* clientsCard = card("Reflector Clients", 384, 253, 336, 275);
+    auto* clientsCard = card("Reflector Clients", 384, 253 + DashboardOffset, 336, 275);
     clientList = scrollingList(clientsCard, 336);
-    ptt = button("PTT halten", 742, 395, 506, 201, nullptr);
+    ptt = button("PTT halten", 742, 395 + DashboardOffset, 506, 201, nullptr);
     textStyle(lv_obj_get_child(ptt, 0), InkWhite, &lv_font_montserrat_36);
     lv_obj_remove_flag(ptt, LV_OBJ_FLAG_PRESS_LOCK);
     lv_obj_add_event_cb(ptt, pttEvent, LV_EVENT_ALL, nullptr);
-    button(app::speakerMuted ? "Ton einschalten" : "Mute", 270, 615, 170, 49,
+    button(app::speakerMuted ? "Ton einschalten" : "Mute", 270, 615 + DashboardOffset, 170, 49,
            [](lv_event_t* event) {
         app::toggleMute();
         auto* caption = lv_obj_get_child(lv_event_get_target_obj(event), 0);
@@ -464,11 +466,11 @@ void home(const Profile& profile) {
     });
     slider(outputLevel, 30, profile.volume);
     slider(inputLevel, 468, profile.gain);
-    clockLabel = label(root, "--.--.----  --:--", 742, 632, muted(), &lv_font_montserrat_20);
+    clockLabel = label(root, "--.--.----  --:--", 742, 632 + DashboardOffset, muted(), &lv_font_montserrat_20);
     lv_obj_set_width(clockLabel, 522);
     lv_obj_set_style_text_align(clockLabel, LV_TEXT_ALIGN_RIGHT, 0);
     lastClockTick = lv_tick_get() - 1000;
-    label(root, FirmwareVersion, 1170, 686, muted(), &lv_font_montserrat_16);
+    lv_obj_set_y(feedback, 694);
 }
 
 void refresh(const Profile& profile, const Dashboard& data, bool tx, bool usable, int battery) {
