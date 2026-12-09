@@ -33,7 +33,7 @@ Tab5=EIGENEN_AUTH_KEY_EINTRAGEN
 
 **Mute** schaltet den Lautsprecher stumm. **Ton einschalten** stellt den gewählten Audio-OUT-Pegel wieder her. PTT und Mikrofon bleiben verfügbar. Nach einem Neustart ist Mute aus.
 
-**Last Heard** zeigt neben dem Rufzeichen die lokale Uhrzeit beim Empfang des Talker-Start-Ereignisses. Nach WLAN-Verbindung synchronisiert NTP die Uhr. Die Anzeige verwendet MEZ/MESZ mit automatischer Sommerzeit. Die laufende Uhr mit Datum steht unter der PTT-Taste auf Reglerhöhe. Einträge vor der Synchronisierung behalten `--:--:--`.
+**Last Heard** zeigt neben dem Rufzeichen die lokale Uhrzeit beim Empfang des Talker-Start-Ereignisses. Nach WLAN-Verbindung synchronisiert NTP die Uhr. Die Anzeige verwendet MEZ/MESZ mit automatischer Sommerzeit. Einträge vor der Synchronisierung behalten `--:--:--`.
 
 ## SVXLink RemoteTrx
 
@@ -50,8 +50,16 @@ Beide historischen Protokolle authentifizieren per HMAC-SHA1-Challenge. Für den
 - Unter **DTMF** stehen 16 Tasten zur Verfügung. Im Reflector-Modus sendet jede Ziffer einen 100-ms-Zweifrequenzton im Opus-Kanal der ausgewählten TG. Ob eine Gegenstelle daraus einen Steuerbefehl ableitet, hängt von deren DTMF-Decoder und Logik ab.
 - Die Audio-Schnittstelle des Tab5 arbeitet in dieser Firmware halbduplex. Der Lautsprecher wird beim lokalen Senden pausiert.
 
-## OTA
+In **Einstellungen** speichert **Display: 0 Grad / 180 Grad** die Drehung für Anzeige und Touch geräteweit. Die Dashboard-Uhr steht auf Reglerhöhe und zeigt Datum sowie Stunden und Minuten. Last Heard zeigt eine laufende Aussendung als `live` und nach Talker-Stop die gemessene Dauer. Fehlt das Endereignis, steht `--`.
 
-Die Datei `SAULink-Tab5-v0.1.3-app.bin` per HTTPS mit einem öffentlich vertrauenswürdigen TLS-Zertifikat und fester `Content-Length` bereitstellen. Im Menü **OTA** die direkte URL ohne Redirect und den zugehörigen SHA-256 aus `SHA256SUMS.txt` eintragen. Zeitabgleich via NTP und funktionierendes WLAN sind Voraussetzung.
+## OTA direkt von GitHub
 
-Bei einem Fehler bleibt die aktive App ausgewählt. Nach erfolgreicher Prüfung wird die zweite App-Partition als Bootziel gesetzt und das Tab5 neu gestartet. NVS und Profile bleiben bei einem regulären App-OTA erhalten. Der neue Start wird nach Initialisierung von LVGL und Audio bestätigt. Verhalten des Bootloader-Rollbacks und der Wiederanlauf nach Stromverlust werden am Gerät geprüft.
+Ab v0.1.4 im Dashboard **OTA → GitHub-Update installieren** wählen. Das Tab5 prüft das neueste veröffentlichte Release von `OE9SAU/SAULink_Tab5`. Der Download startet nur bei einer höheren Versionsnummer. WLAN und eine per NTP synchronisierte Uhr sind erforderlich. Die Firmware prüft TLS, SHA-256 und das ESP32-P4-App-Image. Bei Erfolg schreibt sie in den inaktiven App-Slot und startet neu. Die NVS-Profile bleiben erhalten.
+
+Die manuelle Installation per direkter HTTPS-URL und SHA-256 bleibt im selben Menü verfügbar. Sie benötigt eine passende App-BIN mit `Content-Length`.
+
+### GitHub-Release für OTA vorbereiten
+
+Der veröffentlichte Release-Tag folgt dem Muster `SAULink_Tab5_vX.Y.Z`. Im getaggten Commit liegen `release/SAULink-Tab5-vX.Y.Z-app.bin` und `release/SHA256SUMS.txt`. Die Prüfsummendatei enthält die SHA-256 der App-BIN im Ausgabeformat von `sha256sum`. Im Release wird der passende Commit als Ziel und das Release als **Latest** gewählt. Der OTA-Download verwendet den getaggten Repository-Inhalt, sodass separate Release-Anhänge optional sind.
+
+Bei einem Download-, Hash- oder Imagefehler bleibt die aktuelle App als Bootziel gesetzt. Der neue Start wird nach Initialisierung von LVGL und Audio bestätigt. Die Verhaltenstests bei Stromverlust und Bootloader-Rollback stehen am Gerät aus.

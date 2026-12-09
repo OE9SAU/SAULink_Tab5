@@ -1,4 +1,5 @@
 #include "Ui.h"
+#include "Version.h"
 #ifdef SAULINK_DESKTOP
 #include <src/drivers/sdl/lv_sdl_window.h>
 #include <src/drivers/sdl/lv_sdl_mouse.h>
@@ -106,6 +107,7 @@ void reset(unsigned next, const char* title) {
     lv_label_set_long_mode(feedback, LV_LABEL_LONG_DOT);
 }
 #ifndef SAULINK_DESKTOP
+uint8_t baseRotation;
 void displayFlush(lv_display_t* display, const lv_area_t* area, uint8_t* pixels) {
     const auto width = lv_area_get_width(area);
     const auto height = lv_area_get_height(area);
@@ -232,6 +234,12 @@ void settings(unsigned index) {
     field(Monitor, "Monitoring (TG-Nummern mit Komma)", draft.monitors.c_str(), 650, 387, 352);
     label(root, "Reflector: gleicher TCP-/UDP-Port. RemoteTrx: nur TCP.", 30, 474, muted());
     button("Speichern und verbinden", 30, 550, 325, 62, save);
+    button(app::screenFlipped ? "Display: 180 Grad" : "Display: 0 Grad", 650, 550, 275, 62,
+           [](lv_event_t* event) {
+        if (!app::toggleScreen()) { message("Drehung konnte nicht gespeichert werden."); return; }
+        lv_label_set_text(lv_obj_get_child(lv_event_get_target_obj(event), 0),
+                          app::screenFlipped ? "Display: 180 Grad" : "Display: 0 Grad");
+    });
 }
 void settingsEvent(lv_event_t*) { settings(app::active); }
 
@@ -252,9 +260,11 @@ void dtmfEvent(lv_event_t*) {
 void otaEvent(lv_event_t*) {
     reset(Update, "Firmware-Update");
     button("Zurueck", 1050, 82, 194, 50, back);
+    button("GitHub-Update installieren", 30, 82, 390, 50,
+        [](lv_event_t*) { app::startGithubOta(); });
     field(Https, "HTTPS-URL der App-BIN", "", 30, 161, 400, false, false, 1200);
     field(Sha, "SHA-256 (64 Hex-Zeichen)", "", 30, 254, 64, false, false, 1200);
-    button("Update installieren", 30, 365, 290, 60,
+    button("Manuell installieren", 30, 365, 290, 60,
         [](lv_event_t*) { app::startOta(value(Https), value(Sha)); });
 }
 void pttEvent(lv_event_t* event) {
@@ -298,6 +308,15 @@ lv_obj_t* scrollingList(lv_obj_t* parent, int width) {
     lv_table_set_column_width(table, 0, width);
     return table;
 }
+const std::string& rowText(const std::string& value) { return value; }
+
+std::string rowText(const HeardEntry& entry) {
+    const auto duration = entry.durationMs
+        ? (*entry.durationMs < 1000 ? "<1 s" : std::to_string(*entry.durationMs / 1000) + " s")
+        : entry.active ? "live" : "--";
+    return entry.time + "  " + duration + "  " + entry.call + " / TG " + std::to_string(entry.group);
+}
+
 void updateRows(lv_obj_t* table, const auto& entries, bool remote) {
     if (remote || entries.empty()) {
         lv_table_set_row_count(table, 1);
@@ -307,7 +326,7 @@ void updateRows(lv_obj_t* table, const auto& entries, bool remote) {
     lv_table_set_row_count(table, entries.size());
     unsigned row = 0;
     for (const auto& entry : entries) {
-        lv_table_set_cell_value(table, row, 0, entry.c_str());
+        lv_table_set_cell_value(table, row, 0, rowText(entry).c_str());
         lv_table_set_cell_ctrl(table, row++, 0, LV_TABLE_CELL_CTRL_TEXT_CROP);
     }
 }
@@ -350,13 +369,13 @@ bool begin() {
     lv_init();
     auto* display = lv_sdl_window_create(1280, 720);
     if (!display) return false;
-    lv_sdl_window_set_title(display, "SAULink Tab5 v0.1.3 | WSL-UI-Test");
+    lv_sdl_window_set_title(display, (std::string("SAULink Tab5 ") + FirmwareVersion + " | WSL-UI-Test").c_str());
     lv_indev_set_display(lv_sdl_mouse_create(), display);
 #else
     if (M5.Display.width() != 1280) M5.Display.setRotation(1);
     if (M5.Display.width() != 1280 || M5.Display.height() != 720) M5.Display.setRotation(3);
     if (M5.Display.width() != 1280 || M5.Display.height() != 720) return false;
-    M5.Display.setRotation(M5.Display.getRotation() ^ 2);
+    baseRotation = M5.Display.getRotation() ^ 2;
     lv_init();
     // Use internal RAM so pixel transfers into the panel's PSRAM framebuffer
     // do not also read their source from PSRAM.
@@ -375,6 +394,15 @@ bool begin() {
 #endif
     root = lv_screen_active();
     return true;
+}
+
+void rotateScreen(bool flipped) {
+#ifdef SAULINK_DESKTOP
+    (void)flipped;
+#else
+    M5.Display.setRotation(baseRotation ^ (flipped ? 2 : 0));
+    lv_obj_invalidate(root);
+#endif
 }
 
 void home(const Profile& profile) {
@@ -434,11 +462,11 @@ void home(const Profile& profile) {
     });
     slider(outputLevel, 30, profile.volume);
     slider(inputLevel, 468, profile.gain);
-    clockLabel = label(root, "--.--.----  --:--:--", 742, 632, muted(), &lv_font_montserrat_20);
-    lv_obj_set_width(clockLabel, 506);
+    clockLabel = label(root, "--.--.----  --:--", 742, 632, muted(), &lv_font_montserrat_20);
+    lv_obj_set_width(clockLabel, 522);
     lv_obj_set_style_text_align(clockLabel, LV_TEXT_ALIGN_RIGHT, 0);
     lastClockTick = lv_tick_get() - 1000;
-    label(root, "v0.1.3", 1170, 686, muted(), &lv_font_montserrat_16);
+    label(root, FirmwareVersion, 1170, 686, muted(), &lv_font_montserrat_16);
 }
 
 void refresh(const Profile& profile, const Dashboard& data, bool tx, bool usable, int battery) {
@@ -449,8 +477,8 @@ void refresh(const Profile& profile, const Dashboard& data, bool tx, bool usable
         std::tm local{};
         char formatted[24];
         const auto* displayTime = now >= 1700000000 && localtime_r(&now, &local) &&
-                std::strftime(formatted, sizeof(formatted), "%d.%m.%Y  %H:%M:%S", &local)
-            ? formatted : "--.--.----  --:--:--";
+                std::strftime(formatted, sizeof(formatted), "%d.%m.%Y  %H:%M", &local)
+            ? formatted : "--.--.----  --:--";
         if (std::strcmp(lv_label_get_text(clockLabel), displayTime) != 0)
             lv_label_set_text(clockLabel, displayTime);
     }

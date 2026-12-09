@@ -1,5 +1,15 @@
 # Versionshistorie
 
+## v0.1.5 · 9. Dezember 2026
+
+- Display und Touch lassen sich in den Einstellungen gemeinsam um 180° drehen. Die Auswahl wird gespeichert.
+- Last Heard zeigt die Sendedauer nach Talker-Stop. Die Dashboard-Uhr steht weiter rechts und zeigt Stunden und Minuten.
+- GitHub-OTA aus v0.1.4 ist enthalten.
+
+## v0.1.4 · Entwicklung
+
+GitHub-OTA für neuere veröffentlichte SAULink-Releases mit SHA-256-Prüfung.
+
 ## v0.1.3 · 9. Dezember 2026
 
 Datum und Uhrzeit in MEZ/MESZ unter der PTT-Taste.

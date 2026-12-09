@@ -123,10 +123,12 @@ int main(int argc, char** argv) {
     assert(waitFor(a, b, [&] { return packets && b.currentSpeaker() == "TEST-1"; }));
     assert(!b.lastHeard().empty());
     const auto& entry = b.lastHeard().front();
-    assert(entry.size() > 10 && entry[2] == ':' && entry[5] == ':' &&
-           entry.substr(8) == "  TEST-1 / TG 2329");
+    assert(entry.time.size() == 8 && entry.time[2] == ':' && entry.time[5] == ':');
+    assert(entry.call == "TEST-1" && entry.group == 2329 && entry.active && !entry.durationMs);
+    waitFor(a, b, [&] { return false; }, 1100);
     a.ptt(false);
     assert(waitFor(a, b, [&] { return flushed && b.currentSpeaker().empty(); }));
+    assert(!entry.active && entry.durationMs && *entry.durationMs >= 1000);
     a.suspend();
     const auto start = millis();
     while (b.clients().count("TEST-1") && millis() - start < 2000) {

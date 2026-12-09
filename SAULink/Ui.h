@@ -1,5 +1,6 @@
 #pragma once
 #include "Config.h"
+#include "LastHeard.h"
 #include <deque>
 #include <set>
 #include <lvgl.h>
@@ -8,6 +9,7 @@ namespace ui {
 extern bool touchPtt;
 extern unsigned page;
 bool begin();
+void rotateScreen(bool flipped);
 void home(const Profile& profile);
 struct Dashboard {
     uint32_t revision;
@@ -15,7 +17,7 @@ struct Dashboard {
     const std::string& speaker;
     uint32_t speakerGroup;
     const std::set<std::string>& clients;
-    const std::deque<std::string>& heard;
+    const std::deque<HeardEntry>& heard;
     bool connected;
     uint32_t monitorGroup = 0;
 };
@@ -27,10 +29,13 @@ namespace app {
 extern Profile profile;
 extern unsigned active;
 extern bool speakerMuted;
+extern bool screenFlipped;
+bool toggleScreen();
 void toggleMute();
 void apply(unsigned index, const Profile& next);
 void selectTg(uint32_t group);
 void digit(char value);
 void level(bool volume, unsigned value, bool save);
+void startGithubOta();
 void startOta(const String& url, const String& sha);
 }

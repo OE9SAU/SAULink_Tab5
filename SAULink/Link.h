@@ -1,5 +1,6 @@
 #pragma once
 #include "Config.h"
+#include "LastHeard.h"
 #include "ProtocolWire.h"
 #include <WiFi.h>
 #include <deque>
@@ -23,7 +24,7 @@ class Link {
     std::string speaker;
     std::map<uint32_t, std::string> activeTalkers;
     std::set<std::string> nodes;
-    std::deque<std::string> heard;
+    std::deque<HeardEntry> heard;
     String statusText;
     uint32_t revisionNumber = 0;
 

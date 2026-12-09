@@ -9,7 +9,10 @@ uint32_t revision = 1;
 const String status = "WSL-Test / Beispieldaten";
 const std::string speaker = "HB9ABC";
 const std::set<std::string> clients{"HB9ABC", "HB9DEF", "OE1XYZ"};
-const std::deque<std::string> heard{"14:32:08  HB9ABC / TG 2329", "14:30:51  OE1XYZ / TG 2329"};
+const std::deque<HeardEntry> heard{
+    {"14:32:08", "HB9ABC", 2329, 0, true, std::nullopt},
+    {"14:30:51", "OE1XYZ", 2329, 0, false, 12000},
+};
 
 Profile sample() {
     Profile profile;
@@ -34,6 +37,8 @@ namespace app {
 Profile profile = sample();
 unsigned active = 0;
 bool speakerMuted = false;
+bool screenFlipped = false;
+bool toggleScreen() { screenFlipped = !screenFlipped; return true; }
 void toggleMute() { speakerMuted = !speakerMuted; }
 
 void apply(unsigned index, const Profile& next) {
@@ -56,6 +61,7 @@ void level(bool volume, unsigned value, bool save) {
     else profile.gain = value;
     if (save) profiles.at(active) = profile;
 }
+void startGithubOta() { ui::message("WSL-Test: kein Firmware-Update"); }
 void startOta(const String&, const String&) { ui::message("WSL-Test: kein Firmware-Update"); }
 }
 
@@ -80,10 +86,10 @@ int main(int argc, char** argv) {
             }
         }
         if (!mute || lv_obj_get_x(mute) != 270) return 2;
-        if (!clock || lv_obj_get_x(clock) + lv_obj_get_width(clock) != 1248 ||
+        if (!clock || lv_obj_get_x(clock) + lv_obj_get_width(clock) != 1264 ||
             lv_obj_get_style_text_align(clock, 0) != LV_TEXT_ALIGN_RIGHT) return 5;
         const char* dateTime = lv_label_get_text(clock);
-        if (std::strlen(dateTime) != 20 || dateTime[2] != '.' || dateTime[14] != ':' ||
+        if (std::strlen(dateTime) != 17 || dateTime[2] != '.' || dateTime[14] != ':' ||
             dateTime[0] == '-') return 6;
         const auto savedVolume = app::profile.volume;
         lv_obj_send_event(mute, LV_EVENT_CLICKED, nullptr);

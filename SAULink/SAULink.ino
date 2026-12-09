@@ -40,6 +40,17 @@ namespace app {
 Profile profile;
 unsigned active = 0;
 bool speakerMuted = false;
+bool screenFlipped = false;
+
+bool toggleScreen() {
+    Preferences preferences;
+    const bool next = !screenFlipped;
+    if (!preferences.begin("saulink") || preferences.putBool("screen180", next) != 1)
+        return false;
+    screenFlipped = next;
+    ui::rotateScreen(screenFlipped);
+    return true;
+}
 
 void toggleMute() {
     speakerMuted = !speakerMuted;
@@ -112,10 +123,10 @@ void level(bool volume, unsigned value, bool save) {
     if (save && !saveProfile(active, profile)) ui::message("Pegel konnte nicht gespeichert werden.");
 }
 
-void startOta(const String& url, const String& hash) {
+static void runOta(const String& url, const String& hash, bool github) {
     if (otaBusy.load()) { ui::message("OTA laeuft bereits."); return; }
-    if (WiFi.status() != WL_CONNECTED || !validOtaRequest(url, hash)) {
-        ui::message("WLAN, HTTPS-URL und SHA-256 erforderlich.");
+    if (WiFi.status() != WL_CONNECTED || (!github && !validOtaRequest(url, hash))) {
+        ui::message(github ? "WLAN fuer GitHub-Update erforderlich." : "WLAN, HTTPS-URL und SHA-256 erforderlich.");
         return;
     }
     otaUrl = url;
@@ -127,7 +138,7 @@ void startOta(const String& url, const String& hash) {
     toneUntil = 0;
     ui::message("Update laeuft. Stromversorgung verbunden lassen.");
     if (xTaskCreate([](void*) {
-        const char* error = installOta(otaUrl, otaHash);
+        const char* error = otaUrl.isEmpty() ? installGithubOta() : installOta(otaUrl, otaHash);
         if (!error) ESP.restart();
         otaFailure.store(error);
         otaBusy.store(false);
@@ -137,6 +148,14 @@ void startOta(const String& url, const String& hash) {
         ui::message("OTA konnte nicht gestartet werden.");
     }
 }
+void startOta(const String& url, const String& hash) {
+    runOta(url, hash, false);
+}
+
+void startGithubOta() {
+    runOta("", "", true);
+}
+
 }
 
 void setup() {
@@ -154,6 +173,12 @@ void setup() {
     M5.Display.setBrightness(160);
     displayOk = ui::begin();
     if (!displayOk) { puts("SAULink: LVGL-Initialisierung fehlgeschlagen"); return; }
+    {
+        Preferences preferences;
+        if (preferences.begin("saulink", true))
+            app::screenFlipped = preferences.getBool("screen180", false);
+    }
+    ui::rotateScreen(app::screenFlipped);
     app::active = activeProfile();
     app::profile = loadProfile(app::active);
     app::connectProfile();

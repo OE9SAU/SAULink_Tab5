@@ -41,6 +41,7 @@ void Link::disconnect(const char* why) {
     nodes.clear();
     speaker.clear();
     activeTalkers.clear();
+    for (auto& entry : heard) entry.active = false;
     speakerGroup = monitorGroup = 0;
     sendSeq = nextSeq = clientId = 0;
     retry = millis() + 4000;
@@ -232,6 +233,8 @@ void Link::reflect(uint32_t type, Reader& data) {
                     if (it->second == name) it = activeTalkers.erase(it);
                     else ++it;
                 }
+                for (auto& entry : heard)
+                    if (entry.call == name) entry.active = false;
                 followMonitor();
                 updateSpeaker();
             }
@@ -245,12 +248,21 @@ void Link::reflect(uint32_t type, Reader& data) {
             if (type == 104) {
                 if (activeTalkers.size() < 64 || activeTalkers.count(group))
                     activeTalkers[group] = name;
-                heard.push_front(heardTime() + "  " + name + " / TG " + std::to_string(group));
+                for (auto& entry : heard)
+                    if (entry.group == group) entry.active = false;
+                heard.push_front({heardTime(), name, group, millis(), true, std::nullopt});
                 if (heard.size() > 30) heard.pop_back();
             } else {
                 const auto found = activeTalkers.find(group);
                 if (found != activeTalkers.end() && found->second == name)
                     activeTalkers.erase(found);
+                for (auto& entry : heard) {
+                    if (entry.active && entry.group == group && entry.call == name) {
+                        entry.durationMs = millis() - entry.started;
+                        entry.active = false;
+                        break;
+                    }
+                }
             }
             followMonitor();
             updateSpeaker();

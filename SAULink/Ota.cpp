@@ -1,9 +1,13 @@
 #include "Ota.h"
+#include "OtaRelease.h"
+#include "Version.h"
+#include <cJSON.h>
 #include <esp_http_client.h>
 #include <esp_crt_bundle.h>
 #include <esp_ota_ops.h>
 #include <mbedtls/sha256.h>
 #include <ctime>
+#include <algorithm>
 
 namespace {
 int hexValue(char input) {
@@ -12,6 +16,39 @@ int hexValue(char input) {
     if (input >= 'A' && input <= 'F') return input - 'A' + 10;
     return -1;
 }
+
+bool readHttps(const char* url, size_t limit, String& body) {
+    esp_http_client_config_t options{};
+    options.url = url;
+    options.crt_bundle_attach = esp_crt_bundle_attach;
+    options.timeout_ms = 5000;
+    options.disable_auto_redirect = true;
+    const auto client = esp_http_client_init(&options);
+    if (!client) return false;
+    esp_http_client_set_header(client, "User-Agent", "SAULink-Tab5");
+    bool valid = false;
+    if (esp_http_client_open(client, 0) == ESP_OK) {
+        const auto length = esp_http_client_fetch_headers(client);
+        if (esp_http_client_get_status_code(client) == 200 &&
+            (esp_http_client_is_chunked_response(client) || (length > 0 && length <= limit))) {
+            const uint32_t started = millis();
+            char chunk[1024];
+            while (millis() - started < 20000) {
+                const int count = esp_http_client_read(client, chunk, sizeof(chunk));
+                if (count < 0 || body.length() + count > limit) break;
+                if (count && !body.concat(chunk, count)) break;
+                if (esp_http_client_is_complete_data_received(client)) {
+                    valid = !body.isEmpty();
+                    break;
+                }
+                if (!count) break;
+            }
+        }
+    }
+    esp_http_client_cleanup(client);
+    return valid;
+}
+
 }
 
 bool validOtaRequest(const String& url, const String& hash) {
@@ -79,6 +116,36 @@ const char* installOta(const String& url, const String& hash) {
     mbedtls_sha256_free(&sha);
     esp_http_client_cleanup(client);
     return error;
+}
+
+const char* installGithubOta() {
+    if (std::time(nullptr) < 1700000000) return "Uhrzeit fehlt. WLAN / NTP pruefen.";
+    String response;
+    if (!readHttps("https://api.github.com/repos/OE9SAU/SAULink_Tab5/releases/latest", 32768, response))
+        return "GitHub-Release nicht abrufbar.";
+    auto* release = cJSON_ParseWithLength(response.c_str(), response.length());
+    const auto* tagValue = cJSON_GetObjectItemCaseSensitive(release, "tag_name");
+    const char* tagText = cJSON_GetStringValue(tagValue);
+    const std::string_view tag = tagText ? tagText : "";
+    std::array<unsigned, 3> current{}, offered{};
+    const auto version = tag.substr(std::min(tag.size(), ota::TagPrefix.size()));
+    const bool validTag = tag.substr(0, ota::TagPrefix.size()) == ota::TagPrefix &&
+        ota::parseVersion(version, offered) && ota::parseVersion(FirmwareVersion, current);
+    const String releaseTag = validTag ? String(tagText) : String();
+    cJSON_Delete(release);
+    response = String();
+    if (!validTag) return "GitHub-Release hat ein ungueltiges Versionsformat.";
+    if (offered <= current) return "SAULink ist bereits aktuell.";
+
+    const String path = String("https://raw.githubusercontent.com/OE9SAU/SAULink_Tab5/") +
+        releaseTag + "/release/";
+    const String filename = "SAULink-Tab5-" + releaseTag.substring(ota::TagPrefix.size()) + "-app.bin";
+    String sums;
+    if (!readHttps((path + "SHA256SUMS.txt").c_str(), 8192, sums))
+        return "GitHub-Pruefsummen fehlen.";
+    const auto digest = ota::appChecksum({sums.c_str(), sums.length()}, filename.c_str());
+    if (digest.empty()) return "Pruefsumme der App-BIN fehlt.";
+    return installOta(path + filename, String(digest.data(), digest.size()));
 }
 
 void confirmRunningImage() {
