@@ -58,7 +58,7 @@ bool validOtaRequest(const String& url, const String& hash) {
     return true;
 }
 
-const char* installOta(const String& url, const String& hash) {
+const char* installOta(const String& url, const String& hash, OtaProgress progress) {
     if (!validOtaRequest(url, hash)) return "HTTPS-URL oder SHA-256 ungueltig";
     if (std::time(nullptr) < 1700000000) return "Uhrzeit fehlt. WLAN / NTP pruefen.";
     const auto* partition = esp_ota_get_next_update_partition(nullptr);
@@ -97,6 +97,7 @@ const char* installOta(const String& url, const String& hash) {
             if (mbedtls_sha256_update(&sha, reinterpret_cast<const uint8_t*>(buffer), count) != 0 ||
                 esp_ota_write(handle, buffer, count) != ESP_OK) break;
             written += count;
+            progress(written * 99 / size);
         }
         if (written != size || !esp_http_client_is_complete_data_received(client)) break;
         uint8_t digest[32];
@@ -118,7 +119,7 @@ const char* installOta(const String& url, const String& hash) {
     return error;
 }
 
-const char* installGithubOta() {
+const char* installGithubOta(OtaProgress progress) {
     if (std::time(nullptr) < 1700000000) return "Uhrzeit fehlt. WLAN / NTP pruefen.";
     String response;
     if (!readHttps("https://api.github.com/repos/OE9SAU/SAULink_Tab5/releases/latest", 32768, response))
@@ -145,7 +146,7 @@ const char* installGithubOta() {
         return "GitHub-Pruefsummen fehlen.";
     const auto digest = ota::appChecksum({sums.c_str(), sums.length()}, filename.c_str());
     if (digest.empty()) return "Pruefsumme der App-BIN fehlt.";
-    return installOta(path + filename, String(digest.data(), digest.size()));
+    return installOta(path + filename, String(digest.data(), digest.size()), progress);
 }
 
 void confirmRunningImage() {

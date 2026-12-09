@@ -29,6 +29,8 @@ lv_obj_t* heardList;
 lv_obj_t* groupStatus;
 lv_obj_t* ptt;
 lv_obj_t* clockLabel;
+lv_obj_t* otaBar;
+lv_obj_t* otaPercent;
 uint32_t lastClockTick;
 lv_obj_t* mode;
 lv_obj_t* theme;
@@ -511,6 +513,37 @@ void refresh(const Profile& profile, const Dashboard& data, bool tx, bool usable
     const char* text = tx ? "SENDEN" : data.monitorGroup ? "PTT / Eigene TG" :
                        usable ? "PTT halten" : "PTT offline";
     if (std::strcmp(lv_label_get_text(pttText), text) != 0) lv_label_set_text(pttText, text);
+}
+
+void showOtaProgress() {
+    page = Update;
+    touchPtt = false;
+    lv_obj_clean(root);
+    keyboard = nullptr;
+    feedback = nullptr;
+    for (auto& field : fields) field = nullptr;
+    lv_obj_set_style_bg_color(root, lv_color_black(), 0);
+    auto* title = label(root, "Firmware-Update", 0, 0, InkWhite, &lv_font_montserrat_26);
+    lv_obj_align(title, LV_ALIGN_CENTER, 0, -72);
+    otaBar = lv_bar_create(root);
+    lv_obj_set_size(otaBar, 500, 20);
+    lv_obj_center(otaBar);
+    lv_bar_set_range(otaBar, 0, 100);
+    lv_obj_set_style_bg_color(otaBar, lv_color_hex(0x263645), LV_PART_MAIN);
+    lv_obj_set_style_bg_color(otaBar, lv_color_hex(0x60baff), LV_PART_INDICATOR);
+    otaPercent = label(root, "Verbindung wird aufgebaut ...", 0, 0, InkWhite);
+    lv_obj_align(otaPercent, LV_ALIGN_CENTER, 0, 51);
+}
+
+void updateOtaProgress(unsigned percent) {
+    lv_bar_set_value(otaBar, percent, LV_ANIM_OFF);
+    lv_label_set_text_fmt(otaPercent, "%u%%", percent);
+    lv_obj_align(otaPercent, LV_ALIGN_CENTER, 0, 51);
+}
+
+void showOtaError(const char* text) {
+    otaEvent(nullptr);
+    message(text);
 }
 
 void message(const char* text) {

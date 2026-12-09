@@ -32,6 +32,11 @@ uint32_t txStart = 0, externalChanged = 0, wifiRetry = 0, lastBattery = 0;
 uint32_t toneUntil = 0;
 int battery = -1;
 std::atomic<bool> otaBusy{false};
+std::atomic<bool> otaRestart{false};
+std::atomic<unsigned> otaProgress{0};
+bool otaPending = false;
+unsigned otaDisplayed = 0;
+uint32_t otaLastDraw = 0;
 std::atomic<const char*> otaFailure{nullptr};
 String otaUrl, otaHash;
 }
@@ -136,16 +141,24 @@ static void runOta(const String& url, const String& hash, bool github) {
     audio.transmit(false);
     armed = false;
     toneUntil = 0;
-    ui::message("Update laeuft. Stromversorgung verbunden lassen.");
+    otaProgress.store(0);
+    otaDisplayed = 0;
+    otaPending = true;
+    ui::showOtaProgress();
+}
+
+static void launchOtaTask() {
     if (xTaskCreate([](void*) {
-        const char* error = otaUrl.isEmpty() ? installGithubOta() : installOta(otaUrl, otaHash);
-        if (!error) ESP.restart();
-        otaFailure.store(error);
+        auto progress = [](unsigned percent) { otaProgress.store(percent); };
+        const char* error = otaUrl.isEmpty()
+            ? installGithubOta(progress) : installOta(otaUrl, otaHash, progress);
+        if (!error) otaRestart.store(true);
+        else otaFailure.store(error);
         otaBusy.store(false);
         vTaskDelete(nullptr);
     }, "ota", 16000, nullptr, 2, nullptr) != pdPASS) {
         otaBusy.store(false);
-        ui::message("OTA konnte nicht gestartet werden.");
+        ui::showOtaError("OTA konnte nicht gestartet werden.");
     }
 }
 void startOta(const String& url, const String& hash) {
@@ -209,8 +222,28 @@ void loop() {
         battery = M5.Power.getBatteryLevel();
         if (audioOk) confirmRunningImage();
     }
-    if (const auto* failure = otaFailure.exchange(nullptr)) ui::message(failure);
-    if (otaBusy.load()) { delay(5); return; }
+    if (otaPending) {
+        otaPending = false;
+        lv_refr_now(nullptr);
+        app::launchOtaTask();
+    }
+    if (const auto* failure = otaFailure.exchange(nullptr)) ui::showOtaError(failure);
+    if (otaRestart.load()) {
+        ui::updateOtaProgress(100);
+        lv_refr_now(nullptr);
+        delay(300);
+        ESP.restart();
+    }
+    if (otaBusy.load()) {
+        const auto percent = otaProgress.load();
+        if (percent != otaDisplayed && time - otaLastDraw >= 250) {
+            otaDisplayed = percent;
+            otaLastDraw = time;
+            ui::updateOtaProgress(percent);
+        }
+        delay(5);
+        return;
+    }
 
     if (wifiRequested) {
         wifiRequested = false;

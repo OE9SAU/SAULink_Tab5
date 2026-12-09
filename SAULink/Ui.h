@@ -23,6 +23,9 @@ struct Dashboard {
 };
 void refresh(const Profile& profile, const Dashboard& data, bool transmitting, bool usable, int battery);
 void message(const char* text);
+void showOtaProgress();
+void updateOtaProgress(unsigned percent);
+void showOtaError(const char* text);
 }
 
 namespace app {
