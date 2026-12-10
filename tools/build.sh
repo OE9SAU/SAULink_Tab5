@@ -17,11 +17,11 @@ fetch M5Unified-0.2.29 https://github.com/m5stack/M5Unified.git 0.2.29 44952cb8e
 fetch M5GFX-0.2.36 https://github.com/m5stack/M5GFX.git 0.2.36 7cb26b44ab31bb41a0a597196dd2c6d868869a21
 fetch lvgl https://github.com/lvgl/lvgl.git v9.3.0 c033a98afddd65aaafeebea625382a94020fe4a7
 fetch opus https://github.com/xiph/opus.git v1.5.2 ddbe48383984d56acd9e1ab6a090c54ca6b735a6
-python3 tools/prepare-opus.py "$deps/opus" "$deps/SAULinkOpus"
+python3 tools/prepare-opus.py "$deps/opus" "$deps/SAULinkOpusFixed"
 cp "$root/SAULink/lv_conf.h" "$deps/lv_conf.h"
-opus="$deps/SAULinkOpus/src"
-flags="-DLV_CONF_INCLUDE_SIMPLE -I$deps -DOPUS_BUILD -DUSE_ALLOCA -I$opus/include -I$opus/celt -I$opus/silk -I$opus/silk/float"
+opus="$deps/SAULinkOpusFixed/src"
+flags="-DLV_CONF_INCLUDE_SIMPLE -I$deps -DOPUS_BUILD -DFIXED_POINT -DDISABLE_FLOAT_API -DUSE_ALLOCA -I$opus/include -I$opus/celt -I$opus/silk -I$opus/silk/fixed"
 "$cli" compile --fqbn esp32:esp32:m5stack_tab5:USBMode=hwcdc,CDCOnBoot=cdc --build-path "$out" \
     --library "$deps/M5Unified-0.2.29" --library "$deps/M5GFX-0.2.36" --library "$deps/lvgl" \
-    --library "$deps/SAULinkOpus" --build-property "compiler.c.extra_flags=$flags" \
+    --library "$deps/SAULinkOpusFixed" --build-property "compiler.c.extra_flags=$flags" \
     --build-property "compiler.cpp.extra_flags=$flags" SAULink "$@"

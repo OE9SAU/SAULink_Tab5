@@ -7,6 +7,8 @@
 #include "Config.h"
 #include "Link.h"
 #include "Ota.h"
+#include "OtaRelease.h"
+#include "Version.h"
 #include "Ui.h"
 #include <atomic>
 #include <esp_attr.h>
@@ -29,7 +31,9 @@ Audio audio;
 bool displayOk = false, audioOk = false;
 bool armed = false, sawWifi = false, externalRaw = false, externalPressed = false;
 uint32_t txStart = 0, externalChanged = 0, wifiRetry = 0, lastBattery = 0;
-uint32_t toneUntil = 0;
+std::string dtmfCommand;
+size_t dtmfPosition = 0;
+uint32_t dtmfNext = 0;
 int battery = -1;
 std::atomic<bool> otaBusy{false};
 std::atomic<bool> otaRestart{false};
@@ -39,6 +43,12 @@ unsigned otaDisplayed = 0;
 uint32_t otaLastDraw = 0;
 std::atomic<const char*> otaFailure{nullptr};
 String otaUrl, otaHash;
+std::atomic<bool> otaWriteRequested{false}, otaDisplayBlanked{false};
+bool releaseLoading = false;
+std::atomic<bool> releaseLoaded{false};
+std::vector<String> releaseVersions;
+const char* releaseError = nullptr;
+constexpr uint8_t DisplayBrightness = 160;
 }
 
 namespace app {
@@ -68,7 +78,6 @@ void connectProfile() {
     ui::touchPtt = false;
     armed = false;
     monitorPttDeadline = 0;
-    toneUntil = 0;
     externalRaw = externalPressed = false;
     if (profile.extPtt) pinMode(ExternalPttPin, INPUT_PULLUP);
     else pinMode(ExternalPttPin, INPUT);
@@ -101,18 +110,40 @@ void selectTg(uint32_t group) {
     ui::message("");
 }
 
-void digit(char value) {
-    if (otaBusy.load()) return;
-    if (radioLink.monitoredReceiveGroup()) { ui::message("Monitor-TG: nur Empfang."); return; }
-    if (!radioLink.ready() || !audioOk) { ui::message("Keine Sprachverbindung."); return; }
-    if (profile.remote) { radioLink.dtmf(value); return; }
-    if (toneUntil && static_cast<int32_t>(millis() - toneUntil) < 0) return;
-    if (!audio.transmit(true)) { ui::message("Mikrofon nicht verfuegbar."); return; }
-    radioLink.ptt(true);
-    if (!radioLink.transmitting()) { audio.transmit(false); return; }
-    txStart = millis();
-    audio.dtmf(value);
-    toneUntil = txStart + 180;
+static bool canSendDtmf() {
+    return profile.remote && radioLink.ready() && audioOk && !otaBusy.load() && !radioLink.monitoredReceiveGroup();
+}
+
+void sendDtmf(const char* command) {
+    const std::string candidate(command ? command : "");
+    if (candidate.empty() || candidate.size() > MaxDtmfDigits ||
+        candidate.find_first_not_of(DtmfKeys) != std::string::npos) {
+        ui::message("Bitte einen DTMF-Befehl eingeben.");
+        return;
+    }
+    if (!dtmfCommand.empty()) { ui::message("DTMF wird bereits gesendet."); return; }
+    if (!canSendDtmf()) { ui::message("Keine sendebereite Sprachverbindung."); return; }
+    dtmfCommand = candidate;
+    dtmfPosition = 0;
+    dtmfNext = millis();
+    ui::message("DTMF wird gesendet ...");
+}
+
+static void pollDtmf(uint32_t now) {
+    if (dtmfCommand.empty()) return;
+    if (!ui::dtmfPageActive() || !canSendDtmf()) {
+        dtmfCommand.clear();
+        if (ui::dtmfPageActive()) ui::message("DTMF abgebrochen.");
+        return;
+    }
+    if (static_cast<int32_t>(now - dtmfNext) < 0) return;
+    if (dtmfPosition == dtmfCommand.size()) {
+        dtmfCommand.clear();
+        ui::message("DTMF gesendet.");
+        return;
+    }
+    radioLink.dtmf(dtmfCommand[dtmfPosition++]);
+    dtmfNext = millis() + 320;
 }
 
 void level(bool volume, unsigned value, bool save) {
@@ -128,10 +159,10 @@ void level(bool volume, unsigned value, bool save) {
     if (save && !saveProfile(active, profile)) ui::message("Pegel konnte nicht gespeichert werden.");
 }
 
-static void runOta(const String& url, const String& hash, bool github) {
-    if (otaBusy.load()) { ui::message("OTA laeuft bereits."); return; }
-    if (WiFi.status() != WL_CONNECTED || (!github && !validOtaRequest(url, hash))) {
-        ui::message(github ? "WLAN fuer GitHub-Update erforderlich." : "WLAN, HTTPS-URL und SHA-256 erforderlich.");
+static void runOta(const String& url, const String& hash) {
+    if (otaBusy.load() || releaseLoading) { ui::message("OTA laeuft bereits."); return; }
+    if (WiFi.status() != WL_CONNECTED || !validOtaRequest(url, hash)) {
+        ui::message("WLAN, HTTPS-URL und gueltige Pruefsumme erforderlich.");
         return;
     }
     otaUrl = url;
@@ -140,8 +171,9 @@ static void runOta(const String& url, const String& hash, bool github) {
     radioLink.suspend();
     audio.transmit(false);
     armed = false;
-    toneUntil = 0;
     otaProgress.store(0);
+    otaWriteRequested.store(false);
+    otaDisplayBlanked.store(false);
     otaDisplayed = 0;
     otaPending = true;
     ui::showOtaProgress();
@@ -150,8 +182,13 @@ static void runOta(const String& url, const String& hash, bool github) {
 static void launchOtaTask() {
     if (xTaskCreate([](void*) {
         auto progress = [](unsigned percent) { otaProgress.store(percent); };
-        const char* error = otaUrl.isEmpty()
-            ? installGithubOta(progress) : installOta(otaUrl, otaHash, progress);
+        auto beforeWrite = []() {
+            otaWriteRequested.store(true);
+            const auto started = millis();
+            while (!otaDisplayBlanked.load() && millis() - started < 5000) delay(5);
+            return otaDisplayBlanked.load();
+        };
+        const char* error = installOta(otaUrl, otaHash, progress, beforeWrite);
         if (!error) otaRestart.store(true);
         else otaFailure.store(error);
         otaBusy.store(false);
@@ -162,11 +199,27 @@ static void launchOtaTask() {
     }
 }
 void startOta(const String& url, const String& hash) {
-    runOta(url, hash, false);
+    runOta(url, hash);
 }
 
-void startGithubOta() {
-    runOta("", "", true);
+void loadGithubVersions() {
+    if (releaseLoading || otaBusy.load()) return;
+    if (WiFi.status() != WL_CONNECTED) { ui::message("WLAN fuer GitHub erforderlich."); return; }
+    releaseLoading = true;
+    ui::showReleaseLoading();
+    if (xTaskCreate([](void*) {
+        releaseError = fetchGithubReleases(releaseVersions);
+        releaseLoaded.store(true);
+        vTaskDelete(nullptr);
+    }, "ota-list", 12000, nullptr, 2, nullptr) != pdPASS) {
+        releaseLoading = false;
+        ui::showOtaError("Versionsliste konnte nicht gestartet werden.");
+    }
+}
+
+void startGithubOta(const String& version) {
+    if (version == FirmwareVersion) { ui::message("Diese Version ist bereits installiert."); return; }
+    runOta(githubOtaUrl(version), "");
 }
 
 }
@@ -183,7 +236,7 @@ void setup() {
     cfg.internal_mic = true;
     cfg.internal_spk = true;
     M5.begin(cfg);
-    M5.Display.setBrightness(160);
+    M5.Display.setBrightness(0);
     displayOk = ui::begin();
     if (!displayOk) { puts("SAULink: LVGL-Initialisierung fehlgeschlagen"); return; }
     {
@@ -197,6 +250,8 @@ void setup() {
     app::connectProfile();
     ui::home(app::profile);
     lv_refr_now(nullptr);
+    M5.Display.waitDisplay();
+    M5.Display.setBrightness(DisplayBrightness);
     puts("SAULink: Display bereit, Audio initialisieren");
     audioOk = audio.begin();
     radioLink.onAudio = [](const auto* data, size_t size) { audio.receive(data, size); };
@@ -214,25 +269,41 @@ void setup() {
 
 void loop() {
     if (!displayOk) { delay(100); return; }
+    if (otaRestart.load()) {
+        ESP.restart();
+        return;
+    }
+    if (const auto* failure = otaFailure.exchange(nullptr)) {
+        otaWriteRequested.store(false);
+        ui::showOtaError(failure);
+        if (otaDisplayBlanked.exchange(false)) {
+            lv_refr_now(nullptr);
+            M5.Display.waitDisplay();
+            M5.Display.setBrightness(DisplayBrightness);
+        }
+    }
+    if (otaDisplayBlanked.load()) { delay(5); return; }
+    if (otaWriteRequested.exchange(false)) {
+        ui::showOtaWriting();
+        lv_refr_now(nullptr);
+        M5.Display.waitDisplay();
+        delay(200);
+        M5.Display.setBrightness(0);
+        otaDisplayBlanked.store(true);
+        return;
+    }
     M5.update();
     lv_timer_handler();
     const auto time = millis();
-    if (time - lastBattery > 3000) {
-        lastBattery = time;
-        battery = M5.Power.getBatteryLevel();
-        if (audioOk) confirmRunningImage();
+    if (releaseLoaded.exchange(false)) {
+        releaseLoading = false;
+        if (releaseError) ui::showOtaError(releaseError);
+        else ui::showReleaseList(releaseVersions);
     }
     if (otaPending) {
         otaPending = false;
         lv_refr_now(nullptr);
         app::launchOtaTask();
-    }
-    if (const auto* failure = otaFailure.exchange(nullptr)) ui::showOtaError(failure);
-    if (otaRestart.load()) {
-        ui::updateOtaProgress(100);
-        lv_refr_now(nullptr);
-        delay(300);
-        ESP.restart();
     }
     if (otaBusy.load()) {
         const auto percent = otaProgress.load();
@@ -243,6 +314,11 @@ void loop() {
         }
         delay(5);
         return;
+    }
+    if (time - lastBattery > 3000) {
+        lastBattery = time;
+        battery = M5.Power.getBatteryLevel();
+        if (audioOk) confirmRunningImage();
     }
 
     if (wifiRequested) {
@@ -284,23 +360,22 @@ void loop() {
         externalChanged = time;
     }
     if (time - externalChanged >= 30) externalPressed = externalRaw;
-    if (toneUntil && static_cast<int32_t>(time - toneUntil) >= 0) toneUntil = 0;
     const bool physical = ui::touchPtt || externalPressed;
-    if (!physical && !toneUntil) armed = true;
+    if (!physical) armed = true;
     if (!physical || ui::page != 0) monitorPttDeadline = 0;
     const bool wantsPtt = audioOk && armed && physical && ui::page == 0;
     if (wantsPtt && radioLink.monitoredReceiveGroup()) monitorPttDeadline = time + 8000;
     radioLink.prioritizeTransmit(wantsPtt);
     radioLink.poll();
+    app::pollDtmf(time);
     const bool usable = audioOk && radioLink.ready() && !radioLink.monitoredReceiveGroup();
     const bool waitingForGroup = monitorPttDeadline &&
         static_cast<int32_t>(millis() - monitorPttDeadline) < 0;
     if (usable || !waitingForGroup) monitorPttDeadline = 0;
     if ((!usable && !waitingForGroup) || (radioLink.transmitting() && time - txStart >= MaxTxDuration)) {
         armed = false;
-        toneUntil = 0;
     }
-    const bool requested = usable && (toneUntil || (armed && physical && ui::page == 0));
+    const bool requested = usable && armed && physical && ui::page == 0;
     if (!requested) {
         radioLink.ptt(false);
         audio.transmit(false);

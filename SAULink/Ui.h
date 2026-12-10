@@ -3,11 +3,16 @@
 #include "LastHeard.h"
 #include <deque>
 #include <set>
+#include <vector>
 #include <lvgl.h>
+
+inline constexpr char DtmfKeys[] = "123A456B789C*0#D";
+inline constexpr unsigned MaxDtmfDigits = 24;
 
 namespace ui {
 extern bool touchPtt;
 extern unsigned page;
+bool dtmfPageActive();
 bool begin();
 void rotateScreen(bool flipped);
 void home(const Profile& profile);
@@ -23,7 +28,10 @@ struct Dashboard {
 };
 void refresh(const Profile& profile, const Dashboard& data, bool transmitting, bool usable, int battery);
 void message(const char* text);
+void showReleaseLoading();
+void showReleaseList(const std::vector<String>& versions);
 void showOtaProgress();
+void showOtaWriting();
 void updateOtaProgress(unsigned percent);
 void showOtaError(const char* text);
 }
@@ -37,8 +45,9 @@ bool toggleScreen();
 void toggleMute();
 void apply(unsigned index, const Profile& next);
 void selectTg(uint32_t group);
-void digit(char value);
+void sendDtmf(const char* command);
 void level(bool volume, unsigned value, bool save);
-void startGithubOta();
+void loadGithubVersions();
+void startGithubOta(const String& version);
 void startOta(const String& url, const String& sha);
 }

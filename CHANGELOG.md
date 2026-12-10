@@ -1,5 +1,19 @@
 # Versionshistorie
 
+## v0.2.1 · 10. Dezember 2026
+
+Der Header zeigt die Firmware-Version direkt hinter SAULink Tab5. Die DTMF-Tastatur in RemoteTrx sammelt bis zu 24 Zeichen und sendet den Befehl nach Antippen von **Senden**. Bei direkter SVXReflector-V2-Verbindung ist das Tastenfeld ausgegraut.
+
+## v0.2.0 · 10. Dezember 2026
+
+Das OTA-Menü zeigt veröffentlichte GitHub-Versionen. Ältere Versionen lassen sich nach eigener Bestätigung installieren. Der vollständige Download wird vor dem Schreiben per SHA-256 geprüft. Während des Downloads bleibt der Fortschritt sichtbar. Beim Schreiben und bis zum Neustart ist die Hintergrundbeleuchtung aus.
+
+## v0.1.9 · 10. Dezember 2026
+
+Der gemeinsame Mikrofonpfad erfasst direkt mit 16 kHz. Die Aufnahme verwendet fortlaufend nachgefüllte Puffer. RemoteTrx und SVXReflector V2 senden mit Festkomma-Opus, VOIP, Komplexität 0 und 20 kbit/s.
+
+Der lokale PCM- und Opus-Hörvergleich war sauber. Der Sendeklang über RemoteTrx und den direkten Reflector bleibt am Gerät zu prüfen.
+
 ## v0.1.8 · 9. Dezember 2026
 
 Größere Schrift im Dashboard, in Einstellungen und OTA. Flachere PTT-Taste, breitere Last-Heard-Liste mit Dauer am Zeilenende und gemeinsame rechte Kante für Uhr und Akkuanzeige.

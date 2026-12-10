@@ -1,10 +1,12 @@
 #include "Ota.h"
 #include "OtaRelease.h"
-#include "Version.h"
 #include <cJSON.h>
 #include <esp_http_client.h>
 #include <esp_crt_bundle.h>
 #include <esp_ota_ops.h>
+#include <esp_heap_caps.h>
+#include <cstdlib>
+#include <memory>
 #include <mbedtls/sha256.h>
 #include <ctime>
 #include <algorithm>
@@ -77,7 +79,7 @@ bool validOtaRequest(const String& url, const String& hash) {
     return true;
 }
 
-const char* installOta(const String& url, const String& hash, OtaProgress progress) {
+const char* installOta(const String& url, const String& hash, OtaProgress progress, OtaBeforeWrite beforeWrite) {
     if (!validOtaRequest(url, hash)) return "HTTPS-URL oder SHA-256 ungueltig";
     if (std::time(nullptr) < 1700000000) return "Uhrzeit fehlt. WLAN / NTP pruefen.";
     if (hash.isEmpty()) {
@@ -88,7 +90,7 @@ const char* installOta(const String& url, const String& hash, OtaProgress progre
             return "GitHub-Pruefsummen fehlen.";
         const auto digest = ota::appChecksum({sums.c_str(), sums.length()}, filename.c_str());
         if (digest.size() != 64) return "Pruefsumme der App-BIN fehlt.";
-        return installOta(url, String(digest.data(), digest.size()), progress);
+        return installOta(url, String(digest.data(), digest.size()), progress, beforeWrite);
     }
     const auto* partition = esp_ota_get_next_update_partition(nullptr);
     if (!partition) return "Keine OTA-Partition";
@@ -111,11 +113,10 @@ const char* installOta(const String& url, const String& hash, OtaProgress progre
             error = "HTTP 200 / passende Content-Length erforderlich";
             break;
         }
-        if (esp_ota_begin(partition, size, &handle) != ESP_OK) {
-            error = "OTA-Schreibbeginn fehlgeschlagen";
-            break;
-        }
-        otaOpen = true;
+        // Stage the image in PSRAM so the UI is visible during download.
+        std::unique_ptr<uint8_t, decltype(&free)> image(
+            static_cast<uint8_t*>(heap_caps_malloc(size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)), free);
+        if (!image) { error = "Nicht genug PSRAM fuer das Update"; break; }
         if (mbedtls_sha256_starts(&sha, 0) != 0) break;
         char buffer[4096];
         int64_t written = 0;
@@ -123,10 +124,10 @@ const char* installOta(const String& url, const String& hash, OtaProgress progre
         while (written < size && millis() - start < 180000) {
             const auto count = esp_http_client_read(client, buffer, sizeof(buffer));
             if (count <= 0 || written + count > size) break;
-            if (mbedtls_sha256_update(&sha, reinterpret_cast<const uint8_t*>(buffer), count) != 0 ||
-                esp_ota_write(handle, buffer, count) != ESP_OK) break;
+            if (mbedtls_sha256_update(&sha, reinterpret_cast<const uint8_t*>(buffer), count) != 0) break;
+            memcpy(image.get() + written, buffer, count);
             written += count;
-            progress(written * 99 / size);
+            progress(written * 100 / size);
         }
         if (written != size || !esp_http_client_is_complete_data_received(client)) break;
         uint8_t digest[32];
@@ -135,6 +136,21 @@ const char* installOta(const String& url, const String& hash, OtaProgress progre
         for (unsigned i = 0; i < sizeof(digest); ++i)
             matches &= digest[i] == ((hexValue(hash[2 * i]) << 4) | hexValue(hash[2 * i + 1]));
         if (!matches) { error = "SHA-256 stimmt nicht ueberein"; break; }
+        if (!beforeWrite()) { error = "Display konnte nicht fuer OTA vorbereitet werden"; break; }
+        if (esp_ota_begin(partition, size, &handle) != ESP_OK) {
+            error = "OTA-Schreibbeginn fehlgeschlagen";
+            break;
+        }
+        otaOpen = true;
+        written = 0;
+        while (written < size) {
+            const auto count = std::min<int64_t>(sizeof(buffer), size - written);
+            // The flash driver reads from internal task stack during writes.
+            memcpy(buffer, image.get() + written, count);
+            if (esp_ota_write(handle, buffer, count) != ESP_OK) break;
+            written += count;
+        }
+        if (written != size) { error = "OTA-Schreiben fehlgeschlagen"; break; }
         otaOpen = false;
         if (esp_ota_end(handle) != ESP_OK || esp_ota_set_boot_partition(partition) != ESP_OK) {
             error = "OTA-Image ungueltig";
@@ -148,29 +164,39 @@ const char* installOta(const String& url, const String& hash, OtaProgress progre
     return error;
 }
 
-const char* installGithubOta(OtaProgress progress) {
+const char* fetchGithubReleases(std::vector<String>& versions) {
     if (std::time(nullptr) < 1700000000) return "Uhrzeit fehlt. WLAN / NTP pruefen.";
     String response;
-    if (!readHttps("https://api.github.com/repos/OE9SAU/SAULink_Tab5/releases/latest", 32768, response))
-        return "GitHub-Release nicht abrufbar.";
-    auto* release = cJSON_ParseWithLength(response.c_str(), response.length());
-    const auto* tagValue = cJSON_GetObjectItemCaseSensitive(release, "tag_name");
-    const char* tagText = cJSON_GetStringValue(tagValue);
-    const std::string_view tag = tagText ? tagText : "";
-    std::array<unsigned, 3> current{}, offered{};
-    const auto version = tag.substr(std::min(tag.size(), ota::TagPrefix.size()));
-    const bool validTag = tag.substr(0, ota::TagPrefix.size()) == ota::TagPrefix &&
-        ota::parseVersion(version, offered) && ota::parseVersion(FirmwareVersion, current);
-    const String releaseTag = validTag ? String(tagText) : String();
-    cJSON_Delete(release);
-    response = String();
-    if (!validTag) return "GitHub-Release hat ein ungueltiges Versionsformat.";
-    if (offered <= current) return "SAULink ist bereits aktuell.";
+    if (!readHttps("https://api.github.com/repos/OE9SAU/SAULink_Tab5/releases?per_page=20", 160000, response))
+        return "GitHub-Versionsliste nicht abrufbar.";
+    std::unique_ptr<cJSON, decltype(&cJSON_Delete)> releases(
+        cJSON_ParseWithLength(response.c_str(), response.length()), cJSON_Delete);
+    if (!cJSON_IsArray(releases.get())) return "GitHub-Versionsliste ungueltig.";
+    using Version = std::array<unsigned, 3>;
+    std::vector<std::pair<Version, String>> entries;
+    const cJSON* release = nullptr;
+    cJSON_ArrayForEach(release, releases.get()) {
+        if (cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(release, "draft")) ||
+            cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(release, "prerelease"))) continue;
+        const char* text = cJSON_GetStringValue(cJSON_GetObjectItemCaseSensitive(release, "tag_name"));
+        std::string_view tag = text ? text : "";
+        if (tag.substr(0, ota::TagPrefix.size()) != ota::TagPrefix) continue;
+        tag.remove_prefix(ota::TagPrefix.size());
+        Version number{};
+        if (ota::parseVersion(tag, number)) entries.emplace_back(number, String(tag.data(), tag.size()));
+    }
+    if (entries.empty()) return "Keine passenden GitHub-Versionen gefunden.";
+    std::sort(entries.begin(), entries.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+    versions.clear();
+    for (auto& entry : entries) versions.push_back(std::move(entry.second));
+    return nullptr;
+}
 
-    const String path = String("https://raw.githubusercontent.com/OE9SAU/SAULink_Tab5/") +
-        releaseTag + "/release/";
-    const String filename = "SAULink-Tab5-" + releaseTag.substring(ota::TagPrefix.size()) + "-app.bin";
-    return installOta(path + filename, "", progress);
+String githubOtaUrl(const String& version) {
+    std::array<unsigned, 3> number{};
+    if (!ota::parseVersion(version.c_str(), number)) return "";
+    return String(GithubRaw.data()) + ota::TagPrefix.data() + version +
+        "/release/SAULink-Tab5-" + version + "-app.bin";
 }
 
 void confirmRunningImage() {

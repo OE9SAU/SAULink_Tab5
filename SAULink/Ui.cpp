@@ -1,5 +1,6 @@
 #include "Ui.h"
 #include "Version.h"
+#include "OtaRelease.h"
 #ifdef SAULINK_DESKTOP
 #include <src/drivers/sdl/lv_sdl_window.h>
 #include <src/drivers/sdl/lv_sdl_mouse.h>
@@ -32,6 +33,10 @@ lv_obj_t* ptt;
 lv_obj_t* clockLabel;
 lv_obj_t* otaBar;
 lv_obj_t* otaPercent;
+lv_obj_t* releaseSelector;
+lv_obj_t* dtmfInput;
+std::vector<String> githubVersions;
+String confirmedVersion;
 uint32_t lastClockTick;
 lv_obj_t* mode;
 lv_obj_t* theme;
@@ -103,8 +108,11 @@ void reset(unsigned next, const char* title) {
     lv_obj_set_style_border_side(top, LV_BORDER_SIDE_BOTTOM, 0);
     lv_obj_remove_flag(top, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_remove_flag(top, LV_OBJ_FLAG_CLICKABLE);
-    label(root, "SAULink Tab5", 28, 19, fg(), &lv_font_montserrat_36);
-    label(root, title, 290, 29, muted());
+    auto* brand = label(root, "SAULink Tab5", 28, 19, fg(), &lv_font_montserrat_36);
+    auto* version = label(root, FirmwareVersion, 0, 0, muted());
+    lv_obj_align_to(version, brand, LV_ALIGN_OUT_RIGHT_MID, 8, 0);
+    auto* subtitle = label(root, title, 0, 0, muted());
+    lv_obj_align_to(subtitle, version, LV_ALIGN_OUT_RIGHT_MID, 20, 0);
     feedback = label(root, "", 30, 686, muted(), &lv_font_montserrat_20);
     lv_obj_set_width(feedback, 1218);
     lv_label_set_long_mode(feedback, LV_LABEL_LONG_DOT);
@@ -247,18 +255,48 @@ void settings(unsigned index) {
 void settingsEvent(lv_event_t*) { settings(app::active); }
 
 void dtmfEvent(lv_event_t*) {
-    reset(Dtmf, app::profile.remote ? "DTMF / RemoteTrx" : "DTMF / Reflector V2");
-    button("Zurueck", 1050, 82, 194, 50, back);
-    constexpr char digits[] = "123A456B789C*0#D";
-    for (unsigned i = 0; i < 16; ++i) {
-        const char name[] = {digits[i], 0};
-        button(name, 30 + (i % 4) * 186, 108 + (i / 4) * 114, 165, 95,
+    reset(Dtmf, app::profile.remote ? "DTMF / RemoteTrx" : "DTMF / SVXReflector V2");
+    button("Zurueck", 1070, 94, 174, 50, back);
+    constexpr int left = 154;
+    constexpr int keyWidth = 195;
+    constexpr int keyGap = 16;
+    constexpr int width = 4 * keyWidth + 3 * keyGap;
+    const auto setAvailability = [](lv_obj_t* object) {
+        if (app::profile.remote) return;
+        lv_obj_add_state(object, LV_STATE_DISABLED);
+        lv_obj_set_style_opa(object, LV_OPA_40, LV_STATE_DISABLED);
+    };
+    label(root, "DTMF-Befehl", left, 99, muted());
+    dtmfInput = lv_textarea_create(root);
+    lv_obj_set_pos(dtmfInput, left, 130);
+    lv_obj_set_size(dtmfInput, width, 55);
+    boxStyle(dtmfInput, surface());
+    lv_obj_set_style_pad_all(dtmfInput, 12, 0);
+    textStyle(dtmfInput, fg());
+    lv_textarea_set_one_line(dtmfInput, true);
+    lv_textarea_set_max_length(dtmfInput, MaxDtmfDigits);
+    lv_textarea_set_accepted_chars(dtmfInput, DtmfKeys);
+    lv_textarea_set_placeholder_text(dtmfInput, "z. B. 1#");
+    setAvailability(dtmfInput);
+    for (unsigned i = 0; i < sizeof(DtmfKeys) - 1; ++i) {
+        const char name[] = {DtmfKeys[i], 0};
+        setAvailability(button(name, left + (i % 4) * (keyWidth + keyGap), 207 + (i / 4) * 88, keyWidth, 74,
             [](lv_event_t* event) {
-                app::digit(static_cast<char>(reinterpret_cast<uintptr_t>(lv_event_get_user_data(event))));
-            }, reinterpret_cast<void*>(static_cast<uintptr_t>(digits[i])));
+                lv_textarea_set_cursor_pos(dtmfInput, LV_TEXTAREA_CURSOR_LAST);
+                lv_textarea_add_char(dtmfInput, reinterpret_cast<uintptr_t>(lv_event_get_user_data(event)));
+            }, reinterpret_cast<void*>(static_cast<uintptr_t>(DtmfKeys[i]))));
     }
-    if (!app::profile.remote)
-        label(root, "Toene werden als Opus-Audio auf der gewaehlten TG gesendet.", 30, 590, muted());
+    setAvailability(button("Letztes Zeichen", left, 575, keyWidth, 55, [](lv_event_t*) {
+        lv_textarea_set_cursor_pos(dtmfInput, LV_TEXTAREA_CURSOR_LAST);
+        lv_textarea_delete_char(dtmfInput);
+    }));
+    setAvailability(button("Leeren", left + keyWidth + keyGap, 575, keyWidth, 55,
+        [](lv_event_t*) { lv_textarea_set_text(dtmfInput, ""); }));
+    setAvailability(button("Senden", left + 2 * (keyWidth + keyGap), 575, 2 * keyWidth + keyGap, 55,
+        [](lv_event_t*) { app::sendDtmf(lv_textarea_get_text(dtmfInput)); }));
+    label(root, app::profile.remote ? "DTMF-Befehl an die RemoteTrx-Gegenstelle"
+                                   : "DTMF ist bei direkter SVXReflector-V2-Verbindung deaktiviert.",
+          left, 650, muted());
 }
 void otaEvent(lv_event_t*) {
     reset(Update, "Firmware-Update");
@@ -268,8 +306,27 @@ void otaEvent(lv_event_t*) {
     field(Sha, "SHA-256 (bei SAULink-GitHub-URL optional)", "", 30, 292, 64, false, false, 1200);
     button("Manuell installieren", 30, 403, 290, 60,
         [](lv_event_t*) { app::startOta(value(Https), value(Sha)); });
-    button("GitHub-Update installieren", 340, 403, 390, 60,
-        [](lv_event_t*) { app::startGithubOta(); });
+    button("GitHub-Versionen", 340, 403, 390, 60,
+        [](lv_event_t*) { app::loadGithubVersions(); });
+}
+void showReleaseConfirmation(lv_event_t*) {
+    const auto selection = lv_dropdown_get_selected(releaseSelector);
+    if (selection >= githubVersions.size()) return;
+    confirmedVersion = githubVersions[selection];
+    std::array<unsigned, 3> current{}, selected{};
+    if (!ota::parseVersion(FirmwareVersion, current) ||
+        !ota::parseVersion(confirmedVersion.c_str(), selected)) return;
+    if (selected == current) { message("Diese Version ist bereits installiert."); return; }
+
+    const bool downgrade = selected < current;
+    reset(Update, downgrade ? "Ruecksprung bestaetigen" : "Firmware-Update bestaetigen");
+    const String versions = String("Installiert: ") + FirmwareVersion + "   Ziel: " + confirmedVersion;
+    label(root, versions.c_str(), 30, 145, fg(), &lv_font_montserrat_26);
+    if (downgrade)
+        label(root, "Die ausgewaehlte Version ist aelter als die installierte Firmware.", 30, 222, muted());
+    button("Abbrechen", 30, 301, 235, 60, [](lv_event_t*) { showReleaseList(githubVersions); });
+    button(downgrade ? "Ruecksprung starten" : "Update starten", 285, 301, 330, 60,
+        [](lv_event_t*) { app::startGithubOta(confirmedVersion); });
 }
 void pttEvent(lv_event_t* event) {
     const auto code = lv_event_get_code(event);
@@ -414,7 +471,7 @@ void home(const Profile& profile) {
     auto* display = lv_display_get_default();
     lv_display_set_theme(display, lv_theme_default_init(display, lv_color_hex(Accent),
                          lv_color_hex(Red), paletteDark, &lv_font_montserrat_20));
-    reset(Home, profile.remote ? "SVXLink RemoteTrx" : "SVXReflector V2");
+    reset(Home, profile.remote ? "RemoteTrx" : "SVXReflector V2");
     shownRevision = UINT32_MAX;
     displayedTx = true;
     displayedUsable = true;
@@ -519,6 +576,37 @@ void refresh(const Profile& profile, const Dashboard& data, bool tx, bool usable
     if (std::strcmp(lv_label_get_text(pttText), text) != 0) lv_label_set_text(pttText, text);
 }
 
+bool dtmfPageActive() { return page == Dtmf; }
+
+void showReleaseLoading() {
+    reset(Update, "GitHub-Versionen");
+    label(root, "Versionsliste wird geladen ...", 30, 145, fg(), &lv_font_montserrat_26);
+}
+
+void showReleaseList(const std::vector<String>& versions) {
+    if (&versions != &githubVersions) githubVersions = versions;
+    reset(Update, "GitHub-Versionen");
+    label(root, (String("Installiert: ") + FirmwareVersion).c_str(), 30, 126, fg());
+    button("Zurueck", 1050, 120, 194, 50, otaEvent);
+    String options;
+    for (const auto& version : githubVersions) {
+        if (options.length()) options += '\n';
+        options += version;
+        if (version == FirmwareVersion) options += " (installiert)";
+    }
+    releaseSelector = lv_dropdown_create(root);
+    lv_obj_set_pos(releaseSelector, 30, 198);
+    lv_obj_set_size(releaseSelector, 500, 60);
+    textStyle(releaseSelector, fg());
+    lv_obj_set_style_bg_color(releaseSelector, lv_color_hex(surface()), 0);
+    lv_dropdown_set_options(releaseSelector, options.c_str());
+    auto* list = lv_dropdown_get_list(releaseSelector);
+    textStyle(list, fg());
+    lv_obj_set_style_bg_color(list, lv_color_hex(surface()), 0);
+    lv_obj_set_style_max_height(list, 300, 0);
+    button("Version pruefen", 552, 198, 300, 60, showReleaseConfirmation);
+}
+
 void showOtaProgress() {
     page = Update;
     touchPtt = false;
@@ -526,7 +614,8 @@ void showOtaProgress() {
     keyboard = nullptr;
     feedback = nullptr;
     for (auto& field : fields) field = nullptr;
-    lv_obj_set_style_bg_color(root, lv_color_black(), 0);
+    boxStyle(root, 0x000000);
+    lv_obj_set_style_radius(root, 0, 0);
     auto* title = label(root, "Firmware-Update", 0, 0, InkWhite, &lv_font_montserrat_26);
     lv_obj_align(title, LV_ALIGN_CENTER, 0, -72);
     otaBar = lv_bar_create(root);
@@ -536,13 +625,19 @@ void showOtaProgress() {
     lv_obj_set_style_bg_color(otaBar, lv_color_hex(0x263645), LV_PART_MAIN);
     lv_obj_set_style_bg_color(otaBar, lv_color_hex(0x60baff), LV_PART_INDICATOR);
     otaPercent = label(root, "Verbindung wird aufgebaut ...", 0, 0, InkWhite);
+    lv_obj_set_width(otaPercent, 600);
+    lv_obj_set_style_text_align(otaPercent, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_align(otaPercent, LV_ALIGN_CENTER, 0, 51);
 }
 
 void updateOtaProgress(unsigned percent) {
     lv_bar_set_value(otaBar, percent, LV_ANIM_OFF);
-    lv_label_set_text_fmt(otaPercent, "%u%%", percent);
-    lv_obj_align(otaPercent, LV_ALIGN_CENTER, 0, 51);
+    lv_label_set_text_fmt(otaPercent, "Download %u%%", percent);
+}
+
+void showOtaWriting() {
+    lv_bar_set_value(otaBar, 100, LV_ANIM_OFF);
+    lv_label_set_text(otaPercent, "Geprueft. Firmware wird geschrieben ...");
 }
 
 void showOtaError(const char* text) {
