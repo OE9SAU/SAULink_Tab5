@@ -4,7 +4,7 @@ Alle folgenden Prüfungen sind **offen**. Das Buildziel ist für den ESP32-P4 ve
 
 | Test | Durchführung und Abnahme |
 |---|---|
-| Erstflash und Boot | Gemergtes Image über USB nach 0x0 flashen. P4-Chip und Flashgrösse per Esptool prüfen. Bootlog auf Fehler bei PSRAM, SDIO und Watchdog prüfen. Kaltstart und Neustart je fünfmal wiederholen. |
+| Erstflash und Boot | Gemergtes Image über USB nach 0x0 flashen. P4-Chip und Flashgrösse per Esptool prüfen. Bootlog auf Fehler bei PSRAM, SDIO und Watchdog prüfen. Kaltstart und Neustart je fünfmal wiederholen. Prüfen, ob das Startlogo nach der Display-Initialisierung sichtbar ist und sauber ins Dashboard wechselt. Beide gespeicherten Displayausrichtungen prüfen. |
 | Displayrevisionen | Auf ILI9881C- und ST7123-Tab5, sofern verfügbar, 1280 × 720, native Rotation, Farben und Touch in allen Ecken prüfen. Dark/Light, Tastatur und Scrollen in Clientlisten prüfen. |
 | C6-WLAN und DNS | Mit werkseitiger C6-Firmware prüfen. Verbinden, AP aus/ein, DHCP-Wechsel, falsches Passwort, DNS- und IPv4-Ziel testen. Nach Wiederverbindung darf PTT nur nach erneuter Betätigung senden. |
 | Reflector V2 | Gegen Betreiberinstanz anmelden. Falschen AUTH_KEY und V3-only-Server prüfen. TG 2329 wählen, überwachte TG aktivieren, zu dieser wechseln, aktuelle Sprecher, Last Heard und Clientwechsel nachvollziehen. |
