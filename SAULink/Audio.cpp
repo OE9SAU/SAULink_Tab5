@@ -63,10 +63,8 @@ bool Audio::transmit(bool enable) {
         auto config = M5.Mic.config();
         config.sample_rate = Rate;
         config.magnification = 2;
-        // Capture 48 kHz at the codec. M5Unified averages each three input
-        // samples to deliver one 16 kHz sample to the Opus encoder.
-        config.over_sampling = 3;
-        config.dma_buf_len = 480; // 10 ms at 48 kHz, two descriptors per Opus frame.
+        config.over_sampling = 1;
+        config.dma_buf_len = Rate / 100; // 10 ms per descriptor.
         config.dma_buf_count = 8;
         config.noise_filter_level = 0;
         config.input_channel = m5::input_channel_t::input_stereo;

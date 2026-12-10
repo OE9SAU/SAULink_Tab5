@@ -2,7 +2,7 @@
 
 ## v0.1.9 · 10. Dezember 2026
 
-Der gemeinsame Mikrofonpfad erfasst mit 48 kHz und verarbeitet das Signal für Opus mit 16 kHz. Die Aufnahme verwendet fortlaufend nachgefüllte Puffer. RemoteTrx und SVXReflector V2 senden mit Festkomma-Opus, VOIP, Komplexität 0 und 20 kbit/s.
+Der gemeinsame Mikrofonpfad erfasst direkt mit 16 kHz. Die Aufnahme verwendet fortlaufend nachgefüllte Puffer. RemoteTrx und SVXReflector V2 senden mit Festkomma-Opus, VOIP, Komplexität 0 und 20 kbit/s.
 
 Der lokale PCM- und Opus-Hörvergleich war sauber. Der Sendeklang über RemoteTrx und den direkten Reflector bleibt am Gerät zu prüfen.
 
