@@ -108,11 +108,16 @@ void reset(unsigned next, const char* title) {
     lv_obj_set_style_border_side(top, LV_BORDER_SIDE_BOTTOM, 0);
     lv_obj_remove_flag(top, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_remove_flag(top, LV_OBJ_FLAG_CLICKABLE);
-    auto* brand = label(root, "SAULink Tab5", 28, 19, fg(), &lv_font_montserrat_36);
-    auto* version = label(root, FirmwareVersion, 0, 0, muted());
-    lv_obj_align_to(version, brand, LV_ALIGN_OUT_RIGHT_MID, 8, 0);
-    auto* subtitle = label(root, title, 0, 0, muted());
-    lv_obj_align_to(subtitle, version, LV_ALIGN_OUT_RIGHT_MID, 20, 0);
+    constexpr int brandTop = 19;
+    const auto* brandFont = &lv_font_montserrat_36;
+    const auto* detailFont = &lv_font_montserrat_20;
+    const int detailTop = brandTop + brandFont->line_height - brandFont->base_line
+        - detailFont->line_height + detailFont->base_line;
+    auto* brand = label(root, "SAULink Tab5", 28, brandTop, fg(), brandFont);
+    auto* version = label(root, FirmwareVersion, 0, 0, muted(), detailFont);
+    lv_obj_align_to(version, brand, LV_ALIGN_OUT_RIGHT_TOP, 8, detailTop - brandTop);
+    auto* subtitle = label(root, title, 0, 0, muted(), detailFont);
+    lv_obj_align_to(subtitle, version, LV_ALIGN_OUT_RIGHT_TOP, 20, 0);
     feedback = label(root, "", 30, 686, muted(), &lv_font_montserrat_20);
     lv_obj_set_width(feedback, 1218);
     lv_label_set_long_mode(feedback, LV_LABEL_LONG_DOT);
