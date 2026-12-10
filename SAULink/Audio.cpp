@@ -30,11 +30,26 @@ bool Audio::begin() {
     decoder = opus_decoder_create(Rate, 1, &error);
     if (!encoder || !decoder) return false;
     opus_encoder_ctl(encoder, OPUS_SET_BITRATE(20000));
-    opus_encoder_ctl(encoder, OPUS_SET_COMPLEXITY(3));
+    opus_encoder_ctl(encoder, OPUS_SET_COMPLEXITY(0));
     opus_encoder_ctl(encoder, OPUS_SET_SIGNAL(OPUS_SIGNAL_VOICE));
     M5.Mic.end();
     playback = M5.Speaker.begin() && M5.Speaker.isEnabled();
     return playback && M5.Mic.isEnabled();
+}
+
+void Audio::onCapture(void* buffer, size_t count) {
+    if (!captureRunning.load(std::memory_order_acquire)) return;
+    const auto write = captured.load(std::memory_order_relaxed);
+    if (write - consumed.load(std::memory_order_acquire) < CaptureQueueSize) {
+        auto& frame = captureQueue[write % CaptureQueueSize];
+        std::copy_n(static_cast<const int16_t*>(buffer), frame.size(), frame.data());
+        captured.store(write + 1, std::memory_order_release);
+    } else {
+        lostFrames.fetch_add(1, std::memory_order_relaxed);
+    }
+    if (captureRunning.load(std::memory_order_acquire) &&
+        !M5.Mic.record(static_cast<int16_t*>(buffer), count, Rate, true))
+        lostFrames.fetch_add(1, std::memory_order_relaxed);
 }
 
 bool Audio::transmit(bool enable) {
@@ -48,24 +63,42 @@ bool Audio::transmit(bool enable) {
         auto config = M5.Mic.config();
         config.sample_rate = Rate;
         config.magnification = 2;
-        config.over_sampling = 1;
+        // Capture 48 kHz at the codec. M5Unified averages each three input
+        // samples to deliver one 16 kHz sample to the Opus encoder.
+        config.over_sampling = 3;
+        config.dma_buf_len = 480; // 10 ms at 48 kHz, two descriptors per Opus frame.
+        config.dma_buf_count = 8;
         config.noise_filter_level = 0;
         config.input_channel = m5::input_channel_t::input_stereo;
         M5.Mic.config(config);
-        captureHead = pending = 0;
+        captured.store(0);
+        consumed.store(0);
+        lostFrames.store(0);
         measuredFrames = peak = clipped = 0;
         microphone = M5.Mic.begin() && M5.Mic.isEnabled() && setCodecGain(0x0e);
         opus_encoder_ctl(encoder, OPUS_RESET_STATE);
+        if (microphone) {
+            M5.Mic.setBufferReleaseCallback(this, [](void* context, void* buffer, size_t count) {
+                static_cast<Audio*>(context)->onCapture(buffer, count);
+            });
+            captureRunning.store(true, std::memory_order_release);
+            for (auto& buffer : capture)
+                microphone = microphone && M5.Mic.record(buffer.data(), buffer.size(), Rate, true);
+        }
         tx = microphone;
         if (!tx) {
+            captureRunning.store(false, std::memory_order_release);
             M5.Mic.end();
+            M5.Mic.setBufferReleaseCallback(nullptr, nullptr);
             playback = M5.Speaker.begin() && M5.Speaker.isEnabled();
             puts("SAULink: ES7210-Mikrofonstart fehlgeschlagen");
         }
     } else {
+        captureRunning.store(false, std::memory_order_release);
         M5.Mic.end();
+        M5.Mic.setBufferReleaseCallback(nullptr, nullptr);
         tx = microphone = false;
-        pending = 0;
+        printf("SAULink: ausgelassene Aufnahmeframes=%u\n", lostFrames.load());
         digitSamples = 0;
         toneOnly = false;
         playback = M5.Speaker.begin() && M5.Speaker.isEnabled();
@@ -123,13 +156,14 @@ void Audio::encode() {
 
 void Audio::poll() {
     if (tx && microphone) {
-        const bool complete = pending > M5.Mic.isRecording();
-        if (complete) {
-            const auto& stereo = capture[captureHead];
+        for (unsigned budget = 0; budget < 4; ++budget) {
+            const auto read = consumed.load(std::memory_order_relaxed);
+            if (read == captured.load(std::memory_order_acquire)) break;
+            const auto& frame = captureQueue[read % CaptureQueueSize];
             const bool voice = !toneOnly;
             for (size_t i = 0; i < Frame; ++i) {
-                const int left = stereo[2 * i];
-                const int right = stereo[2 * i + 1];
+                const int left = frame[2 * i];
+                const int right = frame[2 * i + 1];
                 mic[i] = (left + right) / 2;
                 if (voice) {
                     const unsigned framePeak = std::max(std::abs(left), std::abs(right));
@@ -137,15 +171,9 @@ void Audio::poll() {
                     clipped += framePeak >= 32700;
                 }
             }
-            captureHead = (captureHead + 1) % capture.size();
-            --pending;
+            consumed.store(read + 1, std::memory_order_release);
+            encode();
         }
-        while (pending < capture.size()) {
-            auto& next = capture[(captureHead + pending) % capture.size()];
-            if (!M5.Mic.record(next.data(), next.size(), Rate, true)) break;
-            ++pending;
-        }
-        if (complete) encode();
     } else if (playback && !receiveQueue.empty() && M5.Speaker.isPlaying(0) < 2) {
         const auto& next = receiveQueue.front();
         auto& buffer = speaker[speakerSlot];

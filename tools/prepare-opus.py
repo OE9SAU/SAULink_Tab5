@@ -18,9 +18,9 @@ for name in ("COPYING", "AUTHORS", "LICENSE_PLEASE_READ.txt"):
 folders = ("include", "src", "celt", "silk", "silk/fixed", "silk/float", "dnn")
 files = {path for folder in folders for path in (source / folder).glob("*.h")}
 for manifest, groups in {
-    "opus": ("OPUS_SOURCES", "OPUS_SOURCES_FLOAT"),
+    "opus": ("OPUS_SOURCES",),
     "celt": ("CELT_SOURCES",),
-    "silk": ("SILK_SOURCES", "SILK_SOURCES_FLOAT"),
+    "silk": ("SILK_SOURCES", "SILK_SOURCES_FIXED"),
 }.items():
     contents = (source / f"{manifest}_sources.mk").read_text().replace("\\\n", " ")
     for group in groups:

@@ -1,3 +1,3 @@
 #pragma once
 
-inline constexpr char FirmwareVersion[] = "v0.1.8";
+inline constexpr char FirmwareVersion[] = "v0.1.9";

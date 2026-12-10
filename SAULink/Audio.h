@@ -3,6 +3,7 @@
 #include <SAULinkOpus.h>
 #include <functional>
 #include <array>
+#include <atomic>
 #include <deque>
 
 class Audio {
@@ -14,7 +15,11 @@ class Audio {
     OpusDecoder* decoder = nullptr;
     std::array<int16_t, Frame> mic{};
     std::array<std::array<int16_t, Frame * 2>, 2> capture{};
-    unsigned captureHead = 0, pending = 0;
+    static constexpr unsigned CaptureQueueSize = 12;
+    std::array<std::array<int16_t, Frame * 2>, CaptureQueueSize> captureQueue{};
+    std::atomic<unsigned> captured{0}, consumed{0}, lostFrames{0};
+    std::atomic<bool> captureRunning{false};
+    void onCapture(void* buffer, size_t count);
     unsigned measuredFrames = 0, peak = 0, clipped = 0;
     std::array<Samples, 3> speaker{};
     std::deque<Decoded> receiveQueue;
