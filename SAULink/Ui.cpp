@@ -108,13 +108,22 @@ void reset(unsigned next, const char* title) {
     lv_obj_set_style_border_side(top, LV_BORDER_SIDE_BOTTOM, 0);
     lv_obj_remove_flag(top, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_remove_flag(top, LV_OBJ_FLAG_CLICKABLE);
-    auto* brand = label(root, "SAULink Tab5", 28, 19, fg(), &lv_font_montserrat_36);
-    auto* version = label(root, FirmwareVersion, 0, 0, muted());
-    lv_obj_align_to(version, brand, LV_ALIGN_OUT_RIGHT_MID, 8, 0);
-    auto* subtitle = label(root, title, 0, 0, muted());
-    lv_obj_align_to(subtitle, version, LV_ALIGN_OUT_RIGHT_MID, 20, 0);
-    feedback = label(root, "", 30, 686, muted(), &lv_font_montserrat_20);
-    lv_obj_set_width(feedback, 1218);
+    constexpr int brandTop = 19;
+    const auto* brandFont = &lv_font_montserrat_36;
+    const auto* detailFont = &lv_font_montserrat_20;
+    const int detailTop = brandTop + brandFont->line_height - brandFont->base_line
+        - detailFont->line_height + detailFont->base_line;
+    auto* brand = label(root, "SAULink Tab5", 28, brandTop, fg(), brandFont);
+    auto* version = label(root, FirmwareVersion, 0, 0, muted(), detailFont);
+    lv_obj_align_to(version, brand, LV_ALIGN_OUT_RIGHT_TOP, 8, detailTop - brandTop);
+    const auto* subtitleFont = next == Settings ? &lv_font_montserrat_26 : detailFont;
+    auto* subtitle = label(root, title, 0, 0, muted(), subtitleFont);
+    const int subtitleOffset = detailFont->line_height - detailFont->base_line
+        - subtitleFont->line_height + subtitleFont->base_line;
+    lv_obj_align_to(subtitle, version, LV_ALIGN_OUT_RIGHT_TOP, 20, subtitleOffset);
+    feedback = label(root, "", next == Settings ? 120 : 30, 686, muted(), subtitleFont);
+    lv_obj_set_width(feedback, next == Settings ? 1040 : 1218);
+    if (next == Settings) lv_obj_set_style_text_align(feedback, LV_TEXT_ALIGN_CENTER, 0);
     lv_label_set_long_mode(feedback, LV_LABEL_LONG_DOT);
 }
 #ifndef SAULINK_DESKTOP
@@ -149,6 +158,12 @@ void edit(lv_event_t* event) {
         lv_obj_align(keyboard, LV_ALIGN_BOTTOM_MID, 0, 0);
         lv_obj_add_event_cb(keyboard, keyboardEvent, LV_EVENT_ALL, nullptr);
     }
+    if (page == Settings) {
+        const bool lowerField = lv_obj_get_y(field) + lv_obj_get_height(field) > 465;
+        lv_obj_align(keyboard, lowerField ? LV_ALIGN_TOP_MID : LV_ALIGN_BOTTOM_MID,
+                     0, lowerField ? 77 : 0);
+        lv_obj_set_style_text_font(keyboard, &lv_font_montserrat_26, LV_PART_ITEMS);
+    }
     const bool numeric = lv_event_get_user_data(event) != nullptr;
     lv_keyboard_set_mode(keyboard, numeric ? LV_KEYBOARD_MODE_NUMBER : LV_KEYBOARD_MODE_TEXT_LOWER);
     lv_keyboard_set_textarea(keyboard, field);
@@ -157,16 +172,19 @@ void edit(lv_event_t* event) {
 }
 void field(Field id, const char* name, const char* content, int x, int y,
            unsigned limit, bool secret = false, bool numeric = false, int width = 568) {
-    label(root, name, x, y, muted(), &lv_font_montserrat_20);
+    const bool large = page == Settings;
+    const auto* font = large ? &lv_font_montserrat_26 : &lv_font_montserrat_20;
+    label(root, name, x, y, muted(), font);
     auto* object = lv_textarea_create(root);
     fields[id] = object;
     boxStyle(object, surface());
-    textStyle(object, fg());
+    textStyle(object, fg(), font);
     lv_obj_set_style_pad_left(object, 12, 0);
-    lv_obj_set_style_pad_top(object, 7, 0);
-    lv_obj_set_pos(object, x, y + 22);
+    lv_obj_set_style_pad_top(object, large ? 8 : 7, 0);
+    lv_obj_set_pos(object, x, y + (large ? 31 : 22));
     lv_obj_set_size(object, width, 40);
     lv_textarea_set_one_line(object, true);
+    if (large) lv_obj_set_height(object, 46);
     lv_textarea_set_max_length(object, limit);
     lv_textarea_set_password_mode(object, secret);
     lv_textarea_set_text(object, content);
@@ -225,32 +243,49 @@ lv_obj_t* dropdown(const char* options, unsigned selected, int x, int y, int wid
 void settings(unsigned index) {
     draft = loadProfile(index);
     reset(Settings, "Einstellungen");
-    profiles = dropdown("Profil 1\nProfil 2\nProfil 3\nProfil 4", index, 30, 83, 190);
+    constexpr int left = 120;
+    constexpr int right = 652;
+    constexpr int fieldWidth = 508;
+    constexpr int top = 109;
+    constexpr auto* font = &lv_font_montserrat_26;
+    profiles = dropdown("Profil 1\nProfil 2\nProfil 3\nProfil 4", index, left, top, 170);
     lv_obj_add_event_cb(profiles, loadDraft, LV_EVENT_VALUE_CHANGED, nullptr);
-    mode = dropdown("Reflector V2\nRemoteTrx 2.8", draft.remote, 240, 83, 240);
-    theme = dropdown("Dark\nLight", !draft.dark, 500, 83, 145);
+    mode = dropdown("Reflector V2\nRemoteTrx 2.8", draft.remote, 312, top, 238);
+    theme = dropdown("Dark\nLight", !draft.dark, 572, top, 145);
+    for (auto* control : {profiles, mode, theme}) {
+        textStyle(control, fg(), font);
+        lv_obj_set_height(control, 52);
+        auto* list = lv_dropdown_get_list(control);
+        textStyle(list, fg(), font);
+        lv_obj_set_style_text_color(list, lv_color_hex(fg()), LV_PART_SELECTED);
+    }
     external = lv_checkbox_create(root);
     lv_checkbox_set_text(external, "Externe PTT");
-    textStyle(external, fg());
-    lv_obj_set_pos(external, 675, 93);
+    textStyle(external, fg(), font);
+    lv_obj_set_pos(external, 739, 120);
     lv_obj_set_state(external, LV_STATE_CHECKED, draft.extPtt);
-    button("Zurueck", 1060, 80, 185, 48, back);
-    field(Ssid, "WLAN SSID", draft.ssid.c_str(), 30, 153, 32);
-    field(Password, "WLAN-Passwort", draft.password.c_str(), 650, 153, 64, true);
-    field(Host, "Serveradresse", draft.host.c_str(), 30, 231, 253);
-    field(Port, "TCP-Port", String(draft.port).c_str(), 650, 231, 5, false, true);
-    field(Call, "Rufzeichen", draft.call.c_str(), 30, 309, 32);
-    field(Key, "AUTH_KEY", draft.key.c_str(), 650, 309, 128, true);
-    field(Group, "Talkgroup", String(draft.tg).c_str(), 30, 387, 10, false, true);
-    field(Monitor, "Monitoring (TG-Nummern mit Komma)", draft.monitors.c_str(), 650, 387, 352);
-    label(root, "Reflector: gleicher TCP-/UDP-Port. RemoteTrx: nur TCP.", 30, 474, muted());
-    button("Speichern und verbinden", 30, 550, 325, 62, save);
-    button(app::screenFlipped ? "Display: 180 Grad" : "Display: 0 Grad", 650, 550, 275, 62,
-           [](lv_event_t* event) {
+    auto* backButton = button("Zurueck", 970, top, 190, 52, back);
+    textStyle(lv_obj_get_child(backButton, 0), InkWhite, font);
+    field(Ssid, "WLAN SSID", draft.ssid.c_str(), left, 181, 32, false, false, fieldWidth);
+    field(Password, "WLAN-Passwort", draft.password.c_str(), right, 181, 64, true, false, fieldWidth);
+    field(Host, "Serveradresse", draft.host.c_str(), left, 269, 253, false, false, fieldWidth);
+    field(Port, "TCP-Port", String(draft.port).c_str(), right, 269, 5, false, true, fieldWidth);
+    field(Call, "Rufzeichen", draft.call.c_str(), left, 357, 32, false, false, fieldWidth);
+    field(Key, "AUTH_KEY", draft.key.c_str(), right, 357, 128, true, false, fieldWidth);
+    field(Group, "Talkgroup", String(draft.tg).c_str(), left, 445, 10, false, true, fieldWidth);
+    field(Monitor, "Monitoring (TG-Liste mit Komma)", draft.monitors.c_str(), right, 445, 352, false, false, fieldWidth);
+    auto* note = label(root, "Reflector: gleicher TCP-/UDP-Port. RemoteTrx: nur TCP.", left, 551, muted(), font);
+    lv_obj_set_width(note, 1040);
+    lv_obj_set_style_text_align(note, LV_TEXT_ALIGN_CENTER, 0);
+    auto* saveButton = button("Speichern und verbinden", 260, 602, 370, 60, save);
+    auto* rotateButton = button(app::screenFlipped ? "Display: 180 Grad" : "Display: 0 Grad",
+        650, 602, 370, 60, [](lv_event_t* event) {
         if (!app::toggleScreen()) { message("Drehung konnte nicht gespeichert werden."); return; }
         lv_label_set_text(lv_obj_get_child(lv_event_get_target_obj(event), 0),
                           app::screenFlipped ? "Display: 180 Grad" : "Display: 0 Grad");
     });
+    textStyle(lv_obj_get_child(saveButton, 0), InkWhite, font);
+    textStyle(lv_obj_get_child(rotateButton, 0), InkWhite, font);
 }
 void settingsEvent(lv_event_t*) { settings(app::active); }
 

@@ -9,6 +9,7 @@
 #include "Ota.h"
 #include "OtaRelease.h"
 #include "Version.h"
+#include "StartupLogo.h"
 #include "Ui.h"
 #include <atomic>
 #include <esp_attr.h>
@@ -49,6 +50,7 @@ std::atomic<bool> releaseLoaded{false};
 std::vector<String> releaseVersions;
 const char* releaseError = nullptr;
 constexpr uint8_t DisplayBrightness = 160;
+constexpr uint32_t StartupLogoMinMs = 2600;
 }
 
 namespace app {
@@ -245,10 +247,22 @@ void setup() {
             app::screenFlipped = preferences.getBool("screen180", false);
     }
     ui::rotateScreen(app::screenFlipped);
+    M5.Display.fillScreen(0);
+    const bool logoDrawn = M5.Display.drawPng(startup::LogoPng, sizeof(startup::LogoPng),
+        (M5.Display.width() - startup::LogoWidth) / 2,
+        (M5.Display.height() - startup::LogoHeight) / 2);
+    if (logoDrawn) {
+        M5.Display.waitDisplay();
+        M5.Display.setBrightness(DisplayBrightness);
+    }
+    const auto logoShownAt = millis();
     app::active = activeProfile();
     app::profile = loadProfile(app::active);
     app::connectProfile();
     ui::home(app::profile);
+    const auto logoVisibleMs = millis() - logoShownAt;
+    if (logoDrawn && logoVisibleMs < StartupLogoMinMs) delay(StartupLogoMinMs - logoVisibleMs);
+    M5.Display.setBrightness(0);
     lv_refr_now(nullptr);
     M5.Display.waitDisplay();
     M5.Display.setBrightness(DisplayBrightness);
