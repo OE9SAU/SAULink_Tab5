@@ -1,5 +1,6 @@
 #include "Ui.h"
 #include "Version.h"
+#include "OtaRelease.h"
 #ifdef SAULINK_DESKTOP
 #include <src/drivers/sdl/lv_sdl_window.h>
 #include <src/drivers/sdl/lv_sdl_mouse.h>
@@ -32,6 +33,9 @@ lv_obj_t* ptt;
 lv_obj_t* clockLabel;
 lv_obj_t* otaBar;
 lv_obj_t* otaPercent;
+lv_obj_t* releaseSelector;
+std::vector<String> githubVersions;
+String confirmedVersion;
 uint32_t lastClockTick;
 lv_obj_t* mode;
 lv_obj_t* theme;
@@ -268,8 +272,27 @@ void otaEvent(lv_event_t*) {
     field(Sha, "SHA-256 (bei SAULink-GitHub-URL optional)", "", 30, 292, 64, false, false, 1200);
     button("Manuell installieren", 30, 403, 290, 60,
         [](lv_event_t*) { app::startOta(value(Https), value(Sha)); });
-    button("GitHub-Update installieren", 340, 403, 390, 60,
-        [](lv_event_t*) { app::startGithubOta(); });
+    button("GitHub-Versionen", 340, 403, 390, 60,
+        [](lv_event_t*) { app::loadGithubVersions(); });
+}
+void showReleaseConfirmation(lv_event_t*) {
+    const auto selection = lv_dropdown_get_selected(releaseSelector);
+    if (selection >= githubVersions.size()) return;
+    confirmedVersion = githubVersions[selection];
+    std::array<unsigned, 3> current{}, selected{};
+    if (!ota::parseVersion(FirmwareVersion, current) ||
+        !ota::parseVersion(confirmedVersion.c_str(), selected)) return;
+    if (selected == current) { message("Diese Version ist bereits installiert."); return; }
+
+    const bool downgrade = selected < current;
+    reset(Update, downgrade ? "Ruecksprung bestaetigen" : "Firmware-Update bestaetigen");
+    const String versions = String("Installiert: ") + FirmwareVersion + "   Ziel: " + confirmedVersion;
+    label(root, versions.c_str(), 30, 145, fg(), &lv_font_montserrat_26);
+    if (downgrade)
+        label(root, "Die ausgewaehlte Version ist aelter als die installierte Firmware.", 30, 222, muted());
+    button("Abbrechen", 30, 301, 235, 60, [](lv_event_t*) { showReleaseList(githubVersions); });
+    button(downgrade ? "Ruecksprung starten" : "Update starten", 285, 301, 330, 60,
+        [](lv_event_t*) { app::startGithubOta(confirmedVersion); });
 }
 void pttEvent(lv_event_t* event) {
     const auto code = lv_event_get_code(event);
@@ -519,6 +542,35 @@ void refresh(const Profile& profile, const Dashboard& data, bool tx, bool usable
     if (std::strcmp(lv_label_get_text(pttText), text) != 0) lv_label_set_text(pttText, text);
 }
 
+void showReleaseLoading() {
+    reset(Update, "GitHub-Versionen");
+    label(root, "Versionsliste wird geladen ...", 30, 145, fg(), &lv_font_montserrat_26);
+}
+
+void showReleaseList(const std::vector<String>& versions) {
+    if (&versions != &githubVersions) githubVersions = versions;
+    reset(Update, "GitHub-Versionen");
+    label(root, (String("Installiert: ") + FirmwareVersion).c_str(), 30, 126, fg());
+    button("Zurueck", 1050, 120, 194, 50, otaEvent);
+    String options;
+    for (const auto& version : githubVersions) {
+        if (options.length()) options += '\n';
+        options += version;
+        if (version == FirmwareVersion) options += " (installiert)";
+    }
+    releaseSelector = lv_dropdown_create(root);
+    lv_obj_set_pos(releaseSelector, 30, 198);
+    lv_obj_set_size(releaseSelector, 500, 60);
+    textStyle(releaseSelector, fg());
+    lv_obj_set_style_bg_color(releaseSelector, lv_color_hex(surface()), 0);
+    lv_dropdown_set_options(releaseSelector, options.c_str());
+    auto* list = lv_dropdown_get_list(releaseSelector);
+    textStyle(list, fg());
+    lv_obj_set_style_bg_color(list, lv_color_hex(surface()), 0);
+    lv_obj_set_style_max_height(list, 300, 0);
+    button("Version pruefen", 552, 198, 300, 60, showReleaseConfirmation);
+}
+
 void showOtaProgress() {
     page = Update;
     touchPtt = false;
@@ -526,7 +578,8 @@ void showOtaProgress() {
     keyboard = nullptr;
     feedback = nullptr;
     for (auto& field : fields) field = nullptr;
-    lv_obj_set_style_bg_color(root, lv_color_black(), 0);
+    boxStyle(root, 0x000000);
+    lv_obj_set_style_radius(root, 0, 0);
     auto* title = label(root, "Firmware-Update", 0, 0, InkWhite, &lv_font_montserrat_26);
     lv_obj_align(title, LV_ALIGN_CENTER, 0, -72);
     otaBar = lv_bar_create(root);
@@ -536,13 +589,19 @@ void showOtaProgress() {
     lv_obj_set_style_bg_color(otaBar, lv_color_hex(0x263645), LV_PART_MAIN);
     lv_obj_set_style_bg_color(otaBar, lv_color_hex(0x60baff), LV_PART_INDICATOR);
     otaPercent = label(root, "Verbindung wird aufgebaut ...", 0, 0, InkWhite);
+    lv_obj_set_width(otaPercent, 600);
+    lv_obj_set_style_text_align(otaPercent, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_align(otaPercent, LV_ALIGN_CENTER, 0, 51);
 }
 
 void updateOtaProgress(unsigned percent) {
     lv_bar_set_value(otaBar, percent, LV_ANIM_OFF);
-    lv_label_set_text_fmt(otaPercent, "%u%%", percent);
-    lv_obj_align(otaPercent, LV_ALIGN_CENTER, 0, 51);
+    lv_label_set_text_fmt(otaPercent, "Download %u%%", percent);
+}
+
+void showOtaWriting() {
+    lv_bar_set_value(otaBar, 100, LV_ANIM_OFF);
+    lv_label_set_text(otaPercent, "Geprueft. Firmware wird geschrieben ...");
 }
 
 void showOtaError(const char* text) {

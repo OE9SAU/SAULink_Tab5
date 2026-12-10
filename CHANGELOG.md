@@ -1,5 +1,9 @@
 # Versionshistorie
 
+## v0.2.0 · 10. Dezember 2026
+
+Das OTA-Menü zeigt veröffentlichte GitHub-Versionen. Ältere Versionen lassen sich nach eigener Bestätigung installieren. Der vollständige Download wird vor dem Schreiben per SHA-256 geprüft. Während des Downloads bleibt der Fortschritt sichtbar. Beim Schreiben und bis zum Neustart ist die Hintergrundbeleuchtung aus.
+
 ## v0.1.9 · 10. Dezember 2026
 
 Der gemeinsame Mikrofonpfad erfasst direkt mit 16 kHz. Die Aufnahme verwendet fortlaufend nachgefüllte Puffer. RemoteTrx und SVXReflector V2 senden mit Festkomma-Opus, VOIP, Komplexität 0 und 20 kbit/s.

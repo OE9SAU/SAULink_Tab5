@@ -63,3 +63,9 @@ Die manuelle Installation per direkter HTTPS-URL und SHA-256 bleibt im selben Me
 Der veröffentlichte Release-Tag folgt dem Muster `SAULink_Tab5_vX.Y.Z`. Im getaggten Commit liegen `release/SAULink-Tab5-vX.Y.Z-app.bin` und `release/SHA256SUMS.txt`. Die Prüfsummendatei enthält die SHA-256 der App-BIN im Ausgabeformat von `sha256sum`. Im Release wird der passende Commit als Ziel und das Release als **Latest** gewählt. Der OTA-Download verwendet den getaggten Repository-Inhalt, sodass separate Release-Anhänge optional sind.
 
 Bei einem Download-, Hash- oder Imagefehler bleibt die aktuelle App als Bootziel gesetzt. Der neue Start wird nach Initialisierung von LVGL und Audio bestätigt. Die Verhaltenstests bei Stromverlust und Bootloader-Rollback stehen am Gerät aus.
+
+## Firmware-Version über GitHub wählen
+
+Im Menü **OTA → GitHub-Versionen** die gewünschte Version auswählen und **Version prüfen** antippen. Die Bestätigungsseite zeigt die installierte und die gewünschte Version. Für ältere Versionen **Rücksprung starten** wählen. Der Tab5 prüft die SHA-256 der heruntergeladenen App und schreibt sie in den inaktiven OTA-Slot.
+
+Der Download zeigt einen Fortschrittsbalken. Beim Schreiben bleibt die Hintergrundbeleuchtung absichtlich aus. Der Tab5 startet nach erfolgreicher Installation selbstständig neu. Die Behandlung eines Startfehlers übernimmt der ESP-IDF-Bootloader, wenn das installierte Bootloader-Image Rollback unterstützt.

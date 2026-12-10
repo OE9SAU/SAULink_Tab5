@@ -61,7 +61,8 @@ void level(bool volume, unsigned value, bool save) {
     else profile.gain = value;
     if (save) profiles.at(active) = profile;
 }
-void startGithubOta() { ui::message("WSL-Test: kein Firmware-Update"); }
+void loadGithubVersions() { ui::message("WSL-Test: kein Firmware-Update"); }
+void startGithubOta(const String&) { ui::message("WSL-Test: kein Firmware-Update"); }
 void startOta(const String&, const String&) { ui::message("WSL-Test: kein Firmware-Update"); }
 }
 

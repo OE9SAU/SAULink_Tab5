@@ -3,6 +3,7 @@
 #include "LastHeard.h"
 #include <deque>
 #include <set>
+#include <vector>
 #include <lvgl.h>
 
 namespace ui {
@@ -23,7 +24,10 @@ struct Dashboard {
 };
 void refresh(const Profile& profile, const Dashboard& data, bool transmitting, bool usable, int battery);
 void message(const char* text);
+void showReleaseLoading();
+void showReleaseList(const std::vector<String>& versions);
 void showOtaProgress();
+void showOtaWriting();
 void updateOtaProgress(unsigned percent);
 void showOtaError(const char* text);
 }
@@ -39,6 +43,7 @@ void apply(unsigned index, const Profile& next);
 void selectTg(uint32_t group);
 void digit(char value);
 void level(bool volume, unsigned value, bool save);
-void startGithubOta();
+void loadGithubVersions();
+void startGithubOta(const String& version);
 void startOta(const String& url, const String& sha);
 }
