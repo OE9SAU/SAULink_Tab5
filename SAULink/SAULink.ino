@@ -50,6 +50,7 @@ std::atomic<bool> releaseLoaded{false};
 std::vector<String> releaseVersions;
 const char* releaseError = nullptr;
 constexpr uint8_t DisplayBrightness = 160;
+constexpr uint32_t StartupLogoMinMs = 2600;
 }
 
 namespace app {
@@ -260,7 +261,7 @@ void setup() {
     app::connectProfile();
     ui::home(app::profile);
     const auto logoVisibleMs = millis() - logoShownAt;
-    if (logoDrawn && logoVisibleMs < 600) delay(600 - logoVisibleMs);
+    if (logoDrawn && logoVisibleMs < StartupLogoMinMs) delay(StartupLogoMinMs - logoVisibleMs);
     M5.Display.setBrightness(0);
     lv_refr_now(nullptr);
     M5.Display.waitDisplay();

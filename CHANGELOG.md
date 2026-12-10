@@ -2,7 +2,7 @@
 
 ## v0.2.1 · 10. Dezember 2026
 
-Ein SAULink-Logo erscheint beim Start vor dem Dashboard. Im Header stehen Firmware-Version und Modus auf derselben Schriftgrundlinie wie SAULink Tab5. Die DTMF-Tastatur in RemoteTrx sammelt bis zu 24 Zeichen und sendet den Befehl nach Antippen von **Senden**. Bei direkter SVXReflector-V2-Verbindung ist das Tastenfeld ausgegraut.
+Das SAULink-Startlogo bleibt vor dem Dashboard mindestens 2,6 Sekunden sichtbar. Die Einstellungsseite ist mittig angeordnet und nutzt größere Schrift. Im Header stehen Firmware-Version und Modus auf derselben Schriftgrundlinie wie SAULink Tab5. Die DTMF-Tastatur in RemoteTrx sammelt bis zu 24 Zeichen und sendet den Befehl nach Antippen von **Senden**. Bei direkter SVXReflector-V2-Verbindung ist das Tastenfeld ausgegraut.
 
 ## v0.2.0 · 10. Dezember 2026
 
