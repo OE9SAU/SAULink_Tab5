@@ -34,6 +34,7 @@ lv_obj_t* clockLabel;
 lv_obj_t* otaBar;
 lv_obj_t* otaPercent;
 lv_obj_t* releaseSelector;
+lv_obj_t* dtmfInput;
 std::vector<String> githubVersions;
 String confirmedVersion;
 uint32_t lastClockTick;
@@ -107,8 +108,10 @@ void reset(unsigned next, const char* title) {
     lv_obj_set_style_border_side(top, LV_BORDER_SIDE_BOTTOM, 0);
     lv_obj_remove_flag(top, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_remove_flag(top, LV_OBJ_FLAG_CLICKABLE);
-    label(root, "SAULink Tab5", 28, 19, fg(), &lv_font_montserrat_36);
-    label(root, title, 290, 29, muted());
+    auto* brand = label(root, (std::string("SAULink Tab5 ") + FirmwareVersion).c_str(),
+                        28, 19, fg(), &lv_font_montserrat_36);
+    auto* subtitle = label(root, title, 0, 29, muted());
+    lv_obj_align_to(subtitle, brand, LV_ALIGN_OUT_RIGHT_MID, 18, 0);
     feedback = label(root, "", 30, 686, muted(), &lv_font_montserrat_20);
     lv_obj_set_width(feedback, 1218);
     lv_label_set_long_mode(feedback, LV_LABEL_LONG_DOT);
@@ -251,18 +254,48 @@ void settings(unsigned index) {
 void settingsEvent(lv_event_t*) { settings(app::active); }
 
 void dtmfEvent(lv_event_t*) {
-    reset(Dtmf, app::profile.remote ? "DTMF / RemoteTrx" : "DTMF / Reflector V2");
-    button("Zurueck", 1050, 82, 194, 50, back);
-    constexpr char digits[] = "123A456B789C*0#D";
-    for (unsigned i = 0; i < 16; ++i) {
-        const char name[] = {digits[i], 0};
-        button(name, 30 + (i % 4) * 186, 108 + (i / 4) * 114, 165, 95,
+    reset(Dtmf, app::profile.remote ? "DTMF / RemoteTrx" : "DTMF / SVXReflector V2");
+    button("Zurueck", 1070, 94, 174, 50, back);
+    constexpr int left = 226;
+    constexpr int keyWidth = 195;
+    constexpr int keyGap = 16;
+    constexpr int width = 4 * keyWidth + 3 * keyGap;
+    const auto setAvailability = [](lv_obj_t* object) {
+        if (app::profile.remote) return;
+        lv_obj_add_state(object, LV_STATE_DISABLED);
+        lv_obj_set_style_opa(object, LV_OPA_40, LV_STATE_DISABLED);
+    };
+    label(root, "DTMF-Befehl", left, 99, muted());
+    dtmfInput = lv_textarea_create(root);
+    lv_obj_set_pos(dtmfInput, left, 130);
+    lv_obj_set_size(dtmfInput, width, 55);
+    boxStyle(dtmfInput, surface());
+    lv_obj_set_style_pad_all(dtmfInput, 12, 0);
+    textStyle(dtmfInput, fg());
+    lv_textarea_set_one_line(dtmfInput, true);
+    lv_textarea_set_max_length(dtmfInput, MaxDtmfDigits);
+    lv_textarea_set_accepted_chars(dtmfInput, DtmfKeys);
+    lv_textarea_set_placeholder_text(dtmfInput, "z. B. 1#");
+    setAvailability(dtmfInput);
+    for (unsigned i = 0; i < sizeof(DtmfKeys) - 1; ++i) {
+        const char name[] = {DtmfKeys[i], 0};
+        setAvailability(button(name, left + (i % 4) * (keyWidth + keyGap), 207 + (i / 4) * 88, keyWidth, 74,
             [](lv_event_t* event) {
-                app::digit(static_cast<char>(reinterpret_cast<uintptr_t>(lv_event_get_user_data(event))));
-            }, reinterpret_cast<void*>(static_cast<uintptr_t>(digits[i])));
+                lv_textarea_set_cursor_pos(dtmfInput, LV_TEXTAREA_CURSOR_LAST);
+                lv_textarea_add_char(dtmfInput, reinterpret_cast<uintptr_t>(lv_event_get_user_data(event)));
+            }, reinterpret_cast<void*>(static_cast<uintptr_t>(DtmfKeys[i]))));
     }
-    if (!app::profile.remote)
-        label(root, "Toene werden als Opus-Audio auf der gewaehlten TG gesendet.", 30, 590, muted());
+    setAvailability(button("Letztes Zeichen", left, 575, keyWidth, 55, [](lv_event_t*) {
+        lv_textarea_set_cursor_pos(dtmfInput, LV_TEXTAREA_CURSOR_LAST);
+        lv_textarea_delete_char(dtmfInput);
+    }));
+    setAvailability(button("Leeren", left + keyWidth + keyGap, 575, keyWidth, 55,
+        [](lv_event_t*) { lv_textarea_set_text(dtmfInput, ""); }));
+    setAvailability(button("Senden", left + 2 * (keyWidth + keyGap), 575, 2 * keyWidth + keyGap, 55,
+        [](lv_event_t*) { app::sendDtmf(lv_textarea_get_text(dtmfInput)); }));
+    label(root, app::profile.remote ? "DTMF-Befehl an die RemoteTrx-Gegenstelle"
+                                   : "DTMF ist bei direkter SVXReflector-V2-Verbindung deaktiviert.",
+          left, 650, muted());
 }
 void otaEvent(lv_event_t*) {
     reset(Update, "Firmware-Update");
@@ -437,7 +470,7 @@ void home(const Profile& profile) {
     auto* display = lv_display_get_default();
     lv_display_set_theme(display, lv_theme_default_init(display, lv_color_hex(Accent),
                          lv_color_hex(Red), paletteDark, &lv_font_montserrat_20));
-    reset(Home, profile.remote ? "SVXLink RemoteTrx" : "SVXReflector V2");
+    reset(Home, profile.remote ? "RemoteTrx" : "SVXReflector V2");
     shownRevision = UINT32_MAX;
     displayedTx = true;
     displayedUsable = true;
@@ -541,6 +574,8 @@ void refresh(const Profile& profile, const Dashboard& data, bool tx, bool usable
                        usable ? "PTT halten" : "PTT offline";
     if (std::strcmp(lv_label_get_text(pttText), text) != 0) lv_label_set_text(pttText, text);
 }
+
+bool dtmfPageActive() { return page == Dtmf; }
 
 void showReleaseLoading() {
     reset(Update, "GitHub-Versionen");

@@ -52,9 +52,8 @@ void selectTg(uint32_t group) {
     profile.tg = group;
     profiles.at(active).tg = group;
 }
-void digit(char value) {
-    const char text[] = {'D', 'T', 'M', 'F', ' ', value, ' ', '(', 'D', 'e', 'm', 'o', ')', 0};
-    ui::message(text);
+void sendDtmf(const char* command) {
+    ui::message(command[0] ? "WSL-Test: DTMF-Befehl eingegeben." : "Bitte einen DTMF-Befehl eingeben.");
 }
 void level(bool volume, unsigned value, bool save) {
     if (volume) profile.volume = value;

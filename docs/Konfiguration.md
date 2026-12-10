@@ -47,7 +47,7 @@ Beide historischen Protokolle authentifizieren per HMAC-SHA1-Challenge. Für den
 
 - Im Hauptbildschirm **PTT halten**. Loslassen oder Verlassen der Tastenfläche beendet die Sendung. Eine Sendung endet nach höchstens 60 Sekunden. Zum erneuten Senden zuerst loslassen. Nach einem Verbindungsabbruch muss PTT erneut betätigt werden.
 - Für externe PTT **Externe PTT** im Profil einschalten. Die Firmware erwartet einen potentialfreien Schliesser zwischen **GND und GPIO53** am Grove-Port (SDA, 3,3-V-Logik, interner Pull-up, aktiv-low). GND und GPIO53 anhand der Tab5-Pinbelegung identifizieren. Den VCC-Pin frei lassen. Der Port dient in dieser Konfiguration dem Taster.
-- Unter **DTMF** stehen 16 Tasten zur Verfügung. Im Reflector-Modus sendet jede Ziffer einen 100-ms-Zweifrequenzton im Opus-Kanal der ausgewählten TG. Ob eine Gegenstelle daraus einen Steuerbefehl ableitet, hängt von deren DTMF-Decoder und Logik ab.
+- Unter **DTMF** im RemoteTrx-Modus den Befehl eingeben und **Senden** antippen. Zeichen lassen sich einzeln löschen oder komplett leeren. Bei direkter SVXReflector-V2-Verbindung ist die Eingabe ausgegraut.
 - Die Audio-Schnittstelle des Tab5 arbeitet in dieser Firmware halbduplex. Der Lautsprecher wird beim lokalen Senden pausiert.
 
 In **Einstellungen** speichert **Display: 0 Grad / 180 Grad** die Drehung für Anzeige und Touch geräteweit. Die Dashboard-Uhr steht auf Reglerhöhe und zeigt Datum sowie Stunden und Minuten. Last Heard zeigt eine laufende Aussendung als `live` und nach Talker-Stop die gemessene Dauer. Fehlt das Endereignis, steht `--`.

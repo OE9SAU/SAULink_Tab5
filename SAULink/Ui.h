@@ -6,9 +6,13 @@
 #include <vector>
 #include <lvgl.h>
 
+inline constexpr char DtmfKeys[] = "123A456B789C*0#D";
+inline constexpr unsigned MaxDtmfDigits = 24;
+
 namespace ui {
 extern bool touchPtt;
 extern unsigned page;
+bool dtmfPageActive();
 bool begin();
 void rotateScreen(bool flipped);
 void home(const Profile& profile);
@@ -41,7 +45,7 @@ bool toggleScreen();
 void toggleMute();
 void apply(unsigned index, const Profile& next);
 void selectTg(uint32_t group);
-void digit(char value);
+void sendDtmf(const char* command);
 void level(bool volume, unsigned value, bool save);
 void loadGithubVersions();
 void startGithubOta(const String& version);

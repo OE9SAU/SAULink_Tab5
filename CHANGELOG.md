@@ -1,5 +1,9 @@
 # Versionshistorie
 
+## v0.2.1 · 10. Dezember 2026
+
+Der Header zeigt die Firmware-Version direkt hinter SAULink Tab5. Die DTMF-Tastatur in RemoteTrx sammelt bis zu 24 Zeichen und sendet den Befehl nach Antippen von **Senden**. Bei direkter SVXReflector-V2-Verbindung ist das Tastenfeld ausgegraut.
+
 ## v0.2.0 · 10. Dezember 2026
 
 Das OTA-Menü zeigt veröffentlichte GitHub-Versionen. Ältere Versionen lassen sich nach eigener Bestätigung installieren. Der vollständige Download wird vor dem Schreiben per SHA-256 geprüft. Während des Downloads bleibt der Fortschritt sichtbar. Beim Schreiben und bis zum Neustart ist die Hintergrundbeleuchtung aus.

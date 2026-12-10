@@ -31,7 +31,9 @@ Audio audio;
 bool displayOk = false, audioOk = false;
 bool armed = false, sawWifi = false, externalRaw = false, externalPressed = false;
 uint32_t txStart = 0, externalChanged = 0, wifiRetry = 0, lastBattery = 0;
-uint32_t toneUntil = 0;
+std::string dtmfCommand;
+size_t dtmfPosition = 0;
+uint32_t dtmfNext = 0;
 int battery = -1;
 std::atomic<bool> otaBusy{false};
 std::atomic<bool> otaRestart{false};
@@ -76,7 +78,6 @@ void connectProfile() {
     ui::touchPtt = false;
     armed = false;
     monitorPttDeadline = 0;
-    toneUntil = 0;
     externalRaw = externalPressed = false;
     if (profile.extPtt) pinMode(ExternalPttPin, INPUT_PULLUP);
     else pinMode(ExternalPttPin, INPUT);
@@ -109,18 +110,40 @@ void selectTg(uint32_t group) {
     ui::message("");
 }
 
-void digit(char value) {
-    if (otaBusy.load()) return;
-    if (radioLink.monitoredReceiveGroup()) { ui::message("Monitor-TG: nur Empfang."); return; }
-    if (!radioLink.ready() || !audioOk) { ui::message("Keine Sprachverbindung."); return; }
-    if (profile.remote) { radioLink.dtmf(value); return; }
-    if (toneUntil && static_cast<int32_t>(millis() - toneUntil) < 0) return;
-    if (!audio.transmit(true)) { ui::message("Mikrofon nicht verfuegbar."); return; }
-    radioLink.ptt(true);
-    if (!radioLink.transmitting()) { audio.transmit(false); return; }
-    txStart = millis();
-    audio.dtmf(value);
-    toneUntil = txStart + 180;
+static bool canSendDtmf() {
+    return profile.remote && radioLink.ready() && audioOk && !otaBusy.load() && !radioLink.monitoredReceiveGroup();
+}
+
+void sendDtmf(const char* command) {
+    const std::string candidate(command ? command : "");
+    if (candidate.empty() || candidate.size() > MaxDtmfDigits ||
+        candidate.find_first_not_of(DtmfKeys) != std::string::npos) {
+        ui::message("Bitte einen DTMF-Befehl eingeben.");
+        return;
+    }
+    if (!dtmfCommand.empty()) { ui::message("DTMF wird bereits gesendet."); return; }
+    if (!canSendDtmf()) { ui::message("Keine sendebereite Sprachverbindung."); return; }
+    dtmfCommand = candidate;
+    dtmfPosition = 0;
+    dtmfNext = millis();
+    ui::message("DTMF wird gesendet ...");
+}
+
+static void pollDtmf(uint32_t now) {
+    if (dtmfCommand.empty()) return;
+    if (!ui::dtmfPageActive() || !canSendDtmf()) {
+        dtmfCommand.clear();
+        if (ui::dtmfPageActive()) ui::message("DTMF abgebrochen.");
+        return;
+    }
+    if (static_cast<int32_t>(now - dtmfNext) < 0) return;
+    if (dtmfPosition == dtmfCommand.size()) {
+        dtmfCommand.clear();
+        ui::message("DTMF gesendet.");
+        return;
+    }
+    radioLink.dtmf(dtmfCommand[dtmfPosition++]);
+    dtmfNext = millis() + 320;
 }
 
 void level(bool volume, unsigned value, bool save) {
@@ -148,7 +171,6 @@ static void runOta(const String& url, const String& hash) {
     radioLink.suspend();
     audio.transmit(false);
     armed = false;
-    toneUntil = 0;
     otaProgress.store(0);
     otaWriteRequested.store(false);
     otaDisplayBlanked.store(false);
@@ -338,23 +360,22 @@ void loop() {
         externalChanged = time;
     }
     if (time - externalChanged >= 30) externalPressed = externalRaw;
-    if (toneUntil && static_cast<int32_t>(time - toneUntil) >= 0) toneUntil = 0;
     const bool physical = ui::touchPtt || externalPressed;
-    if (!physical && !toneUntil) armed = true;
+    if (!physical) armed = true;
     if (!physical || ui::page != 0) monitorPttDeadline = 0;
     const bool wantsPtt = audioOk && armed && physical && ui::page == 0;
     if (wantsPtt && radioLink.monitoredReceiveGroup()) monitorPttDeadline = time + 8000;
     radioLink.prioritizeTransmit(wantsPtt);
     radioLink.poll();
+    app::pollDtmf(time);
     const bool usable = audioOk && radioLink.ready() && !radioLink.monitoredReceiveGroup();
     const bool waitingForGroup = monitorPttDeadline &&
         static_cast<int32_t>(millis() - monitorPttDeadline) < 0;
     if (usable || !waitingForGroup) monitorPttDeadline = 0;
     if ((!usable && !waitingForGroup) || (radioLink.transmitting() && time - txStart >= MaxTxDuration)) {
         armed = false;
-        toneUntil = 0;
     }
-    const bool requested = usable && (toneUntil || (armed && physical && ui::page == 0));
+    const bool requested = usable && armed && physical && ui::page == 0;
     if (!requested) {
         radioLink.ptt(false);
         audio.transmit(false);
