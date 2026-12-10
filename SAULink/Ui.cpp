@@ -475,9 +475,9 @@ void home(const Profile& profile) {
     shownRevision = UINT32_MAX;
     displayedTx = true;
     displayedUsable = true;
-    button("DTMF", 575, 20, 151, 49, dtmfEvent);
-    button("OTA", 744, 20, 119, 49, otaEvent);
-    button("Einstellungen", 882, 20, 195, 49, settingsEvent);
+    button("DTMF", 635, 20, 151, 49, dtmfEvent);
+    button("OTA", 804, 20, 119, 49, otaEvent);
+    button("Einstellungen", 942, 20, 195, 49, settingsEvent);
     batteryStatus = label(root, "", 1158, 30, fg(), &lv_font_montserrat_26);
     lv_obj_set_width(batteryStatus, 90);
     lv_obj_set_style_text_align(batteryStatus, LV_TEXT_ALIGN_RIGHT, 0);
