@@ -108,10 +108,11 @@ void reset(unsigned next, const char* title) {
     lv_obj_set_style_border_side(top, LV_BORDER_SIDE_BOTTOM, 0);
     lv_obj_remove_flag(top, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_remove_flag(top, LV_OBJ_FLAG_CLICKABLE);
-    auto* brand = label(root, (std::string("SAULink Tab5 ") + FirmwareVersion).c_str(),
-                        28, 19, fg(), &lv_font_montserrat_36);
-    auto* subtitle = label(root, title, 0, 29, muted());
-    lv_obj_align_to(subtitle, brand, LV_ALIGN_OUT_RIGHT_MID, 18, 0);
+    auto* brand = label(root, "SAULink Tab5", 28, 19, fg(), &lv_font_montserrat_36);
+    auto* version = label(root, FirmwareVersion, 0, 0, muted());
+    lv_obj_align_to(version, brand, LV_ALIGN_OUT_RIGHT_MID, 8, 0);
+    auto* subtitle = label(root, title, 0, 0, muted());
+    lv_obj_align_to(subtitle, version, LV_ALIGN_OUT_RIGHT_MID, 20, 0);
     feedback = label(root, "", 30, 686, muted(), &lv_font_montserrat_20);
     lv_obj_set_width(feedback, 1218);
     lv_label_set_long_mode(feedback, LV_LABEL_LONG_DOT);
@@ -256,7 +257,7 @@ void settingsEvent(lv_event_t*) { settings(app::active); }
 void dtmfEvent(lv_event_t*) {
     reset(Dtmf, app::profile.remote ? "DTMF / RemoteTrx" : "DTMF / SVXReflector V2");
     button("Zurueck", 1070, 94, 174, 50, back);
-    constexpr int left = 226;
+    constexpr int left = 154;
     constexpr int keyWidth = 195;
     constexpr int keyGap = 16;
     constexpr int width = 4 * keyWidth + 3 * keyGap;
@@ -474,9 +475,9 @@ void home(const Profile& profile) {
     shownRevision = UINT32_MAX;
     displayedTx = true;
     displayedUsable = true;
-    button("DTMF", 635, 20, 151, 49, dtmfEvent);
-    button("OTA", 804, 20, 119, 49, otaEvent);
-    button("Einstellungen", 942, 20, 195, 49, settingsEvent);
+    button("DTMF", 575, 20, 151, 49, dtmfEvent);
+    button("OTA", 744, 20, 119, 49, otaEvent);
+    button("Einstellungen", 882, 20, 195, 49, settingsEvent);
     batteryStatus = label(root, "", 1158, 30, fg(), &lv_font_montserrat_26);
     lv_obj_set_width(batteryStatus, 90);
     lv_obj_set_style_text_align(batteryStatus, LV_TEXT_ALIGN_RIGHT, 0);
