@@ -51,6 +51,7 @@ inline constexpr uint8_t MinDisplayBrightness = 10;
 inline constexpr uint8_t DefaultDisplayBrightness = 63;
 extern uint8_t displayBrightness;
 bool setDisplayBrightness(uint8_t percent, bool save);
+String wifiAddress();
 void toggleMute();
 void apply(unsigned index, const Profile& next);
 void selectTg(uint32_t group);

@@ -1,5 +1,9 @@
 # Versionshistorie
 
+## v0.2.5 · 11. Dezember 2026
+
+Der Helligkeitsregler verteilt den mittleren PWM-Bereich über mehr Reglerweg. Die WLAN-Spalte zeigt die aktuelle lokale IP-Adresse. Im Dashboard ersetzt eine kompakte Lautsprechertaste die Mute-Texttaste. Der Bildschirmschoner zeigt den Tonstatus mit demselben Symbol unten rechts.
+
 ## v0.2.4 · 11. Dezember 2026
 
 Die Display-Drehung ist als Dropdown mit **0°** und **180°** ausgeführt. Ein Schieberegler stellt die Display-Helligkeit von 10 bis 100 % ein. Der Bildschirmschoner mit Logo zeigt die große Uhr aus Variante E. Beim Reflector-Empfang zeigt der Schoner **RX** oder **MONITOR RX**, das Rufzeichen und die Talkgroup.

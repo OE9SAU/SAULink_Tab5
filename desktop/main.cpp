@@ -44,6 +44,7 @@ bool speakerMuted = false;
 bool screenFlipped = false;
 bool setScreenRotation(bool flipped) { screenFlipped = flipped; return true; }
 uint8_t displayBrightness = DefaultDisplayBrightness;
+String wifiAddress() { return {}; }
 bool setDisplayBrightness(uint8_t percent, bool save) {
     if (save) displayBrightness = percent;
     return true;

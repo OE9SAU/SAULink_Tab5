@@ -26,3 +26,9 @@ Alle folgenden Prüfungen sind **offen**. Das Buildziel ist für den ESP32-P4 ve
 - Beide Dropdown-Werte für die Display-Drehung wählen und die Touch-Ausrichtung nach jedem Wechsel prüfen.
 - Helligkeit ändern, neu starten und die gespeicherte Helligkeit kontrollieren.
 - Bei aktivem Bildschirmschoner auf der eigenen und auf einer überwachten Talkgroup empfangen. Die Statuszeile soll Sprecher und TG zeigen und am Ende zur Verbindungsanzeige zurückkehren.
+
+## Helligkeit, WLAN und Tonstatus ab v0.2.5
+
+- Die sichtbaren Helligkeitsunterschiede bei 10, 25, 40, 63, 80, 90 und 100 % am Panel prüfen und die Ergebnisse festhalten. Die neue Kennlinie basiert auf der Treiberlogik und dem Bedienfeedback.
+- Bei offener Einstellungsseite WLAN trennen und wieder verbinden. Die Anzeige soll die lokale IPv4-Adresse beziehungsweise „Nicht verbunden“ zeigen.
+- Ton über die Symboltaste umschalten. Beide Schoner-Varianten sollen den aktuellen Tonstatus unten rechts zeigen.

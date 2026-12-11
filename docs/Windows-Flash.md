@@ -21,7 +21,7 @@ PowerShell im entpackten Release-Verzeichnis öffnen.
 
 ```powershell
 py -m pip install esptool==5.1.0
-Get-FileHash -Algorithm SHA256 .\SAULink-Tab5-v0.2.4-merged.bin
+Get-FileHash -Algorithm SHA256 .\SAULink-Tab5-v0.2.5-merged.bin
 ```
 
 Den Hash mit `SHA256SUMS.txt` vergleichen. Für vorbefüllte Profile wäre ein separates Provisioning nötig. Das Release-Image verwendet leere WLAN- und Zugangsdaten.
@@ -34,7 +34,7 @@ Den Hash mit `SHA256SUMS.txt` vergleichen. Für vorbefüllte Profile wäre ein s
 
 ```powershell
 py -m esptool --chip esp32p4 --port COM7 flash-id
-py -m esptool --chip esp32p4 --port COM7 --baud 460800 write-flash 0x0 .\SAULink-Tab5-v0.2.4-merged.bin
+py -m esptool --chip esp32p4 --port COM7 --baud 460800 write-flash 0x0 .\SAULink-Tab5-v0.2.5-merged.bin
 ```
 
 Falls die Übertragung bei 460800 Baud Fehler meldet, mit `--baud 115200` wiederholen. Nach erfolgreicher Überprüfung durch Esptool das Tab5 neu starten, falls es im Downloadmodus bleibt. Im Hauptbildschirm erscheint **Profil konfigurieren**. Anweisungen des Herstellers zum Downloadmodus stehen auf der Produktseite. [M5Stack Tab5](https://docs.m5stack.com/en/products/sku/k145)

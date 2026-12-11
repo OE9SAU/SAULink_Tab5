@@ -92,3 +92,11 @@ Unter **Einstellungen → Tab-Einstellungen → Bildschirmschoner** stehen **AUS
 Die Uhr übernimmt die Systemzeit des Tab5. Im Reflector-Modus zeigt die Statuszeile die Talkgroup, im RemoteTrx-Modus den Modusnamen.
 
 Seit v0.2.4 sitzt das Logo in Variante E oberhalb der großen Uhr. Bei Empfang am Reflector zeigt die Statuszeile **RX** oder **MONITOR RX** in Hellblau, gefolgt von Rufzeichen und empfangener Talkgroup. Nach dem Durchgang erscheint der Verbindungsstatus.
+
+## WLAN-IP-Adresse und Tonstatus
+
+Unter **Einstellungen → WLAN** steht die lokale IPv4-Adresse des Tab5. Ohne aktuelle Adresse steht dort **„Nicht verbunden“**. Die Anzeige aktualisiert sich beim WLAN-Wechsel über DHCP.
+
+Die Lautsprechertaste zwischen **Audio OUT** und **Mic IN** schaltet den Ton um. In beiden Bildschirmschoner-Varianten zeigt das Lautsprechersymbol unten rechts den aktuellen Zustand. Ein hellblaues Kreuz bedeutet stumm.
+
+Der Helligkeitsregler umfasst 10 bis 100 %. Die Kennlinie verteilt den mittleren PWM-Bereich über mehr Reglerweg. Die Voreinstellung von 63 % behält ihren PWM-Wert.

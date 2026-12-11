@@ -11,6 +11,7 @@
 #include "Version.h"
 #include "StartupLogo.h"
 #include "Ui.h"
+#include "Backlight.h"
 #include <atomic>
 #include <esp_attr.h>
 #include <esp_system.h>
@@ -80,8 +81,14 @@ bool setDisplayBrightness(uint8_t percent, bool save) {
         }
         displayBrightness = percent;
     }
-    M5.Display.setBrightness((percent * 255 + 50) / 100);
+    M5.Display.setBrightness(tab5BacklightLevel(percent));
     return true;
+}
+
+String wifiAddress() {
+    if (!wifiEnabled || WiFi.status() != WL_CONNECTED) return {};
+    const auto ip = WiFi.localIP();
+    return ip == IPAddress(0, 0, 0, 0) ? String() : ip.toString();
 }
 
 void applyAudioTuning() {

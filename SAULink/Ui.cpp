@@ -56,6 +56,9 @@ lv_obj_t* saverOverlay;
 lv_obj_t* saverTime;
 lv_obj_t* saverDate;
 lv_obj_t* saverStatus;
+lv_obj_t* saverAudio;
+lv_obj_t* wifiStatus;
+uint32_t lastWifiUpdate;
 ScreensaverSettings saverSettings;
 constexpr unsigned SaverMinutes[] = {1, 2, 5, 10};
 lv_obj_t* profiles;
@@ -271,6 +274,14 @@ lv_obj_t* dropdown(const char* options, unsigned selected, int x, int y, int wid
     lv_obj_set_size(object, width, 44);
     return object;
 }
+void refreshWifiAddress() {
+    const auto address = app::wifiAddress();
+    const char* value = address.length() ? address.c_str() : "Nicht verbunden";
+    if (std::strcmp(lv_label_get_text(wifiStatus), value) != 0)
+        lv_label_set_text(wifiStatus, value);
+    lastWifiUpdate = lv_tick_get();
+}
+
 void settings(unsigned index) {
     settingsProfile = index;
     settingsTaps = 0;
@@ -303,6 +314,9 @@ void settings(unsigned index) {
     field(Monitor, "Monitoring (TG-Liste)", draft.monitors.c_str(), left, 532, 352, false, false, width);
     field(Ssid, "WLAN SSID", draft.ssid.c_str(), middle, 160, 32, false, false, width);
     field(Password, "WLAN-Passwort", draft.password.c_str(), middle, 240, 64, true, false, width);
+    label(root, "Lokale IP-Adresse", middle, 320, muted(), font);
+    wifiStatus = label(root, "", middle, 352, fg(), font);
+    refreshWifiAddress();
     for (auto* entry : {fields[Host], fields[Port], fields[Call], fields[Key],
                         fields[Group], fields[Monitor], fields[Ssid], fields[Password]}) {
         lv_obj_set_style_bg_color(entry, lv_color_hex(paletteDark ? 0x24374B : 0xEAF1F8), 0);
@@ -654,6 +668,17 @@ void rotateScreen(bool flipped) {
 #endif
 }
 
+namespace {
+void refreshSpeakerIcon(lv_obj_t* icon) {
+    const bool mute = app::speakerMuted;
+    const char* symbol = mute ? LV_SYMBOL_MUTE LV_SYMBOL_CLOSE : LV_SYMBOL_VOLUME_MAX;
+    if (std::strcmp(lv_label_get_text(icon), symbol) != 0) {
+        lv_label_set_text(icon, symbol);
+        lv_obj_set_style_text_color(icon, lv_color_hex(mute ? 0x67BDFF : InkWhite), 0);
+    }
+}
+}
+
 void home(const Profile& profile) {
     paletteDark = profile.dark;
     auto* display = lv_display_get_default();
@@ -716,12 +741,14 @@ void home(const Profile& profile) {
     textStyle(lv_obj_get_child(ptt, 0), InkWhite, &lv_font_montserrat_36);
     lv_obj_remove_flag(ptt, LV_OBJ_FLAG_PRESS_LOCK);
     lv_obj_add_event_cb(ptt, pttEvent, LV_EVENT_ALL, nullptr);
-    button(app::speakerMuted ? "Ton einschalten" : "Mute", 270, 615 + DashboardOffset, 170, 49,
-           [](lv_event_t* event) {
-        app::toggleMute();
-        auto* caption = lv_obj_get_child(lv_event_get_target_obj(event), 0);
-        lv_label_set_text(caption, app::speakerMuted ? "Ton einschalten" : "Mute");
-    });
+    auto* muteButton = button("", 325, 615 + DashboardOffset, 60, 49,
+        [](lv_event_t* event) {
+            app::toggleMute();
+            refreshSpeakerIcon(lv_obj_get_child(lv_event_get_target_obj(event), 0));
+        });
+    auto* muteIcon = lv_obj_get_child(muteButton, 0);
+    textStyle(muteIcon, InkWhite, &lv_font_montserrat_26);
+    refreshSpeakerIcon(muteIcon);
     slider(outputLevel, 30, profile.volume);
     slider(inputLevel, 468, profile.gain);
     clockLabel = label(root, "--.--.----  --:--", 742, 632 + DashboardOffset, muted(), &lv_font_montserrat_20);
@@ -779,6 +806,9 @@ void showScreensaver() {
     lv_obj_align(saverDate, LV_ALIGN_TOP_MID, 0, hasLogo ? 505 : 340);
     lv_obj_align(saverStatus, LV_ALIGN_TOP_MID, 0, hasLogo ? 570 : 413);
     lv_label_set_recolor(saverStatus, true);
+    saverAudio = label(saverOverlay, "", 0, 0, InkWhite, &lv_font_montserrat_26);
+    lv_obj_align(saverAudio, LV_ALIGN_BOTTOM_RIGHT, -40, -40);
+    refreshSpeakerIcon(saverAudio);
 }
 
 void refreshScreensaver(const Profile& profile, const Dashboard& data, bool tx) {
@@ -792,6 +822,7 @@ void refreshScreensaver(const Profile& profile, const Dashboard& data, bool tx) 
     if (start) showScreensaver();
     if (!saverOverlay || (!start && lv_tick_elaps(lastSaverUpdate) < 500)) return;
     lastSaverUpdate = lv_tick_get();
+    refreshSpeakerIcon(saverAudio);
 
     const auto now = std::time(nullptr);
     std::tm local{};
@@ -821,6 +852,7 @@ void refreshScreensaver(const Profile& profile, const Dashboard& data, bool tx) 
 }
 
 void refresh(const Profile& profile, const Dashboard& data, bool tx, bool usable, int battery) {
+    if (page == Settings && lv_tick_elaps(lastWifiUpdate) >= 500) refreshWifiAddress();
     if (page != Home) return;
     refreshScreensaver(profile, data, tx);
     if (lv_tick_elaps(lastClockTick) >= 1000) {
