@@ -16,7 +16,7 @@ namespace ui {
 bool touchPtt = false;
 unsigned page = 0;
 namespace {
-enum { Home, Settings, Dtmf, Update };
+enum { Home, Settings, Dtmf, Update, AudioMenu };
 constexpr int DashboardOffset = 26;
 enum Field { Ssid, Password, Host, Port, Call, Key, Group, Monitor, Https, Sha, FieldCount };
 lv_obj_t* root;
@@ -28,6 +28,7 @@ lv_obj_t* batteryStatus;
 lv_obj_t* speakerStatus;
 lv_obj_t* clientList;
 lv_obj_t* heardList;
+std::vector<uint32_t> heardGroups;
 lv_obj_t* groupStatus;
 lv_obj_t* ptt;
 lv_obj_t* clockLabel;
@@ -35,6 +36,13 @@ lv_obj_t* otaBar;
 lv_obj_t* otaPercent;
 lv_obj_t* releaseSelector;
 lv_obj_t* dtmfInput;
+lv_obj_t* peakLabel;
+uint32_t lastPeakUpdate;
+unsigned settingsTaps, settingsProfile;
+AudioTuning previousTuning;
+uint8_t previousVolume, previousGain;
+void audioMenu();
+void openAudioMenu(lv_event_t*);
 std::vector<String> githubVersions;
 String confirmedVersion;
 uint32_t lastClockTick;
@@ -116,12 +124,17 @@ void reset(unsigned next, const char* title) {
     auto* brand = label(root, "SAULink Tab5", 28, brandTop, fg(), brandFont);
     auto* version = label(root, FirmwareVersion, 0, 0, muted(), detailFont);
     lv_obj_align_to(version, brand, LV_ALIGN_OUT_RIGHT_TOP, 8, detailTop - brandTop);
-    const auto* subtitleFont = next == Settings ? &lv_font_montserrat_26 : detailFont;
+    const auto* subtitleFont = detailFont;
     auto* subtitle = label(root, title, 0, 0, muted(), subtitleFont);
     const int subtitleOffset = detailFont->line_height - detailFont->base_line
         - subtitleFont->line_height + subtitleFont->base_line;
     lv_obj_align_to(subtitle, version, LV_ALIGN_OUT_RIGHT_TOP, 20, subtitleOffset);
-    feedback = label(root, "", next == Settings ? 120 : 30, 686, muted(), subtitleFont);
+    if (next == Settings) {
+        lv_obj_add_flag(subtitle, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_set_ext_click_area(subtitle, 8);
+        lv_obj_add_event_cb(subtitle, openAudioMenu, LV_EVENT_CLICKED, nullptr);
+    }
+    feedback = label(root, "", next == Settings ? 120 : 30, 686, muted(), next == Settings ? &lv_font_montserrat_26 : detailFont);
     lv_obj_set_width(feedback, next == Settings ? 1040 : 1218);
     if (next == Settings) lv_obj_set_style_text_align(feedback, LV_TEXT_ALIGN_CENTER, 0);
     lv_label_set_long_mode(feedback, LV_LABEL_LONG_DOT);
@@ -172,7 +185,7 @@ void edit(lv_event_t* event) {
 }
 void field(Field id, const char* name, const char* content, int x, int y,
            unsigned limit, bool secret = false, bool numeric = false, int width = 568) {
-    const bool large = page == Settings;
+    const bool large = page == Settings || (page == Home && id == Group);
     const auto* font = large ? &lv_font_montserrat_26 : &lv_font_montserrat_20;
     label(root, name, x, y, muted(), font);
     auto* object = lv_textarea_create(root);
@@ -241,6 +254,8 @@ lv_obj_t* dropdown(const char* options, unsigned selected, int x, int y, int wid
     return object;
 }
 void settings(unsigned index) {
+    settingsProfile = index;
+    settingsTaps = 0;
     draft = loadProfile(index);
     reset(Settings, "Einstellungen");
     constexpr int left = 120;
@@ -287,6 +302,90 @@ void settings(unsigned index) {
     textStyle(lv_obj_get_child(saveButton, 0), InkWhite, font);
     textStyle(lv_obj_get_child(rotateButton, 0), InkWhite, font);
 }
+void openAudioMenu(lv_event_t*) {
+    if (++settingsTaps < 5) return;
+    previousTuning = app::audioTuning;
+    previousVolume = app::profile.volume;
+    previousGain = app::profile.gain;
+    audioMenu();
+}
+
+struct AudioSlider {
+    const char* name;
+    const char* unit;
+    uint8_t* value;
+    int max;
+    lv_obj_t* caption;
+};
+
+void audioSliderCaption(AudioSlider& setting) {
+        constexpr const char* db[] = {
+            "0", "3", "6", "9", "12", "15", "18", "21", "24", "27", "30",
+            "33", "34.5", "36", "37.5",
+        };
+        if (setting.value == &app::audioTuning.codecGain) {
+            lv_label_set_text_fmt(setting.caption, "%s  %s dB", setting.name, db[*setting.value]);
+        } else {
+            const unsigned value = setting.max == 255 ? (*setting.value * 100u + 127) / 255 : *setting.value;
+            lv_label_set_text_fmt(setting.caption, "%s  %u%s", setting.name, value, setting.unit);
+        }
+}
+
+void audioMenu() {
+    reset(AudioMenu, "Entwicklermodus / Audio");
+    static AudioSlider controls[] = {
+        {"ES7210 Mic-Gain", "", &app::audioTuning.codecGain, 14, nullptr},
+        {"Mic IN", "%", &app::profile.gain, 100, nullptr},
+        {"Mic Boost", " dB", &app::audioTuning.micBoost, 12, nullptr},
+        {"Audio OUT", "%", &app::profile.volume, 255, nullptr},
+        {"RX Boost", " dB", &app::audioTuning.rxBoost, 12, nullptr},
+    };
+    for (unsigned i = 0; i < std::size(controls); ++i) {
+        auto& control = controls[i];
+        const int x = i < 3 ? 120 : 670;
+        const int y = 172 + (i < 3 ? i : i - 3) * 112;
+        control.caption = label(root, "", x, y, fg(), &lv_font_montserrat_26);
+        audioSliderCaption(control);
+        auto* slider = lv_slider_create(root);
+        lv_obj_set_pos(slider, x + 12, y + 49);
+        lv_obj_set_size(slider, 470, 14);
+        lv_obj_set_ext_click_area(slider, 12);
+        lv_slider_set_range(slider, 0, control.max);
+        lv_slider_set_value(slider, *control.value, LV_ANIM_OFF);
+        lv_obj_add_event_cb(slider, [](lv_event_t* event) {
+            auto& target = *static_cast<AudioSlider*>(lv_event_get_user_data(event));
+            *target.value = lv_slider_get_value(lv_event_get_target_obj(event));
+            audioSliderCaption(target);
+            app::applyAudioTuning();
+        }, LV_EVENT_VALUE_CHANGED, &control);
+    }
+    label(root, "Mic-Gain greift beim naechsten Senden.", 120, 497, muted());
+    peakLabel = label(root, "", 670, 397, fg());
+    app::takeAudioPeaks();
+    lastPeakUpdate = 0;
+    button("Zurueck", 970, 104, 190, 50, [](lv_event_t*) {
+        app::audioTuning = previousTuning;
+        app::profile.volume = previousVolume;
+        app::profile.gain = previousGain;
+        app::applyAudioTuning();
+        settings(settingsProfile);
+    });
+    button("Standardwerte", 120, 571, 255, 54, [](lv_event_t*) {
+        app::audioTuning = AudioTuning{};
+        app::profile.volume = Profile{}.volume;
+        app::profile.gain = Profile{}.gain;
+        app::applyAudioTuning();
+        audioMenu();
+    });
+    button("Speichern", 905, 571, 255, 54, [](lv_event_t*) {
+        if (!app::saveAudioTuning()) { message("Audio-Werte konnten nicht gespeichert werden."); return; }
+        previousTuning = app::audioTuning;
+        previousVolume = app::profile.volume;
+        previousGain = app::profile.gain;
+        message("Audio-Werte gespeichert.");
+    });
+}
+
 void settingsEvent(lv_event_t*) { settings(app::active); }
 
 void dtmfEvent(lv_event_t*) {
@@ -529,13 +628,14 @@ void home(const Profile& profile) {
                         &lv_font_montserrat_26);
     if (!profile.remote) {
         field(Group, "Talkgroup waehlen", String(profile.tg).c_str(), 745, 250 + DashboardOffset, 10, false, true, 319);
-        button("Waehlen", 1080, 272 + DashboardOffset, 165, 40, [](lv_event_t*) {
+        auto* choose = button("Waehlen", 1080, 281 + DashboardOffset, 165, 46, [](lv_event_t*) {
             uint32_t group;
             if (parseNumber(value(Group), UINT32_MAX, group) && group) app::selectTg(group);
             else message("Talkgroup muss eine positive Ganzzahl sein.");
         });
+        textStyle(lv_obj_get_child(choose, 0), InkWhite, &lv_font_montserrat_26);
         auto monitor = String("Monitoring: ") + (profile.monitors.length() ? profile.monitors : "-");
-        auto* note = label(root, monitor.c_str(), 746, 334 + DashboardOffset, muted(), &lv_font_montserrat_20);
+        auto* note = label(root, monitor.c_str(), 746, 345 + DashboardOffset, muted(), &lv_font_montserrat_26);
         lv_obj_set_width(note, 490);
         lv_label_set_long_mode(note, LV_LABEL_LONG_DOT);
     } else {
@@ -546,6 +646,16 @@ void home(const Profile& profile) {
 
     auto* heardCard = card("Last Heard", 30, 253 + DashboardOffset, 398, 275);
     heardList = scrollingList(heardCard, 398);
+    heardGroups.clear();
+    if (!profile.remote) lv_obj_add_event_cb(heardList, [](lv_event_t* event) {
+        uint32_t row, column;
+        lv_table_get_selected_cell(lv_event_get_target_obj(event), &row, &column);
+        if (column != 0 || row >= heardGroups.size() || !heardGroups[row]) return;
+        const auto group = heardGroups[row];
+        app::selectTg(group);
+        if (app::profile.tg == group)
+            lv_textarea_set_text(fields[Group], String(group).c_str());
+    }, LV_EVENT_VALUE_CHANGED, nullptr);
     auto* clientsCard = card("Reflector Clients", 448, 253 + DashboardOffset, 272, 275);
     clientList = scrollingList(clientsCard, 272);
     ptt = button("PTT halten", 742, 453, 506, 132, nullptr);
@@ -565,6 +675,13 @@ void home(const Profile& profile) {
     lv_obj_set_style_text_align(clockLabel, LV_TEXT_ALIGN_RIGHT, 0);
     lastClockTick = lv_tick_get() - 1000;
     lv_obj_set_y(feedback, 694);
+}
+
+void refreshAudioPeaks() {
+    if (page != AudioMenu || lv_tick_elaps(lastPeakUpdate) < 300) return;
+    lastPeakUpdate = lv_tick_get();
+    const auto peaks = app::takeAudioPeaks();
+    lv_label_set_text_fmt(peakLabel, "RX vor Boost: %u / 32768\nRX nach Boost: %u / 32768", peaks.before, peaks.after);
 }
 
 void refresh(const Profile& profile, const Dashboard& data, bool tx, bool usable, int battery) {
@@ -592,6 +709,11 @@ void refresh(const Profile& profile, const Dashboard& data, bool tx, bool usable
         lv_obj_set_style_text_color(linkStatus, lv_color_hex(data.connected ?
                                     (paletteDark ? 0x67D995 : 0x147042) : muted()), 0);
         updateRows(clientList, data.clients, profile.remote);
+        heardGroups.clear();
+        if (!profile.remote) {
+            heardGroups.reserve(data.heard.size());
+            for (const auto& entry : data.heard) heardGroups.push_back(entry.group);
+        }
         updateRows(heardList, data.heard, profile.remote);
     }
     if (!profile.remote) {

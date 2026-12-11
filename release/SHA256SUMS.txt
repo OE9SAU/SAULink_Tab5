@@ -19,3 +19,5 @@ e817e40f8efec9b748f20bbd4392ba2e1cd19e031bd2acd5df9a1667b0ae7e81  SAULink-Tab5-v
 4bdeb6fb90be8c989fbb444b21c3500a5b69a7db5cd5b07289711b6aff988bd7  SAULink-Tab5-v0.2.0-merged.bin
 66ea383e8c377424135b932d8945304a696490ab7efc242e2ae6f9e7cb35305e  SAULink-Tab5-v0.2.1-app.bin
 2fb16b401e52209f2fbea4fb1a37154d5c672eaf5ebc6ab98a71c421d11abbbb  SAULink-Tab5-v0.2.1-merged.bin
+c2a7435d0b9fd7af51077eac8f28266c986b07db622ca91b150369779fc80d07  SAULink-Tab5-v0.2.2-app.bin
+ff4200f75e1f89266d2b51eaa4a993d09c16937004f1bfe73b8b1c3385fb2895  SAULink-Tab5-v0.2.2-merged.bin

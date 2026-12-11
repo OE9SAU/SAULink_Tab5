@@ -69,3 +69,18 @@ Bei einem Download-, Hash- oder Imagefehler bleibt die aktuelle App als Bootziel
 Im Menü **OTA → GitHub-Versionen** die gewünschte Version auswählen und **Version prüfen** antippen. Die Bestätigungsseite zeigt die installierte und die gewünschte Version. Für ältere Versionen **Rücksprung starten** wählen. Der Tab5 prüft die SHA-256 der heruntergeladenen App und schreibt sie in den inaktiven OTA-Slot.
 
 Der Download zeigt einen Fortschrittsbalken. Beim Schreiben bleibt die Hintergrundbeleuchtung absichtlich aus. Der Tab5 startet nach erfolgreicher Installation selbstständig neu. Die Behandlung eines Startfehlers übernimmt der ESP-IDF-Bootloader, wenn das installierte Bootloader-Image Rollback unterstützt.
+
+## Audio-Entwicklermodus
+
+Auf der Einstellungsseite fünfmal den Seitentitel **Einstellungen** antippen.
+Das Audio-Menü bietet analogen ES7210-Gain, Mic IN, Mic Boost, Audio OUT und
+RX Boost sowie die RX-Spitzenpegel vor und nach dem Boost. Der analoge Gain
+greift beim nächsten Sendestart. **Speichern** übernimmt die Werte dauerhaft,
+**Zurück** verwirft ungespeicherte Änderungen und **Standardwerte** lädt die
+bisherigen Pegel als Vorschau.
+
+Mic IN und Audio OUT werden pro aktivem Profil gespeichert. Analoger Gain und
+die beiden Boost-Werte gelten für das ganze Gerät.
+
+Im Dashboard kann im Reflector-Modus eine Talkgroup auch durch Antippen
+eines Eintrags in **Last Heard** gewählt werden.

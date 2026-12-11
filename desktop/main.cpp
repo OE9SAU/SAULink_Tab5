@@ -34,6 +34,10 @@ void render() {
 Profile loadProfile(unsigned index) { return profiles.at(index); }
 
 namespace app {
+AudioTuning audioTuning;
+void applyAudioTuning() {}
+bool saveAudioTuning() { return true; }
+RxPeaks takeAudioPeaks() { return {}; }
 Profile profile = sample();
 unsigned active = 0;
 bool speakerMuted = false;

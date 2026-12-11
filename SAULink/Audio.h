@@ -1,5 +1,6 @@
 #pragma once
 #include <M5Unified.h>
+#include "Config.h"
 #include <SAULinkOpus.h>
 #include <functional>
 #include <array>
@@ -28,6 +29,7 @@ class Audio {
     bool toneOnly = false;
     bool tx = false, microphone = false, playback = false;
     void encode();
+    RxPeaks rxPeaks;
 public:
     std::function<void(const uint8_t*, size_t)> send;
     bool begin();
@@ -37,4 +39,6 @@ public:
     void poll();
     void dtmf(char digit);
     unsigned gain = 100;
+    AudioTuning tuning;
+    RxPeaks takeRxPeaks() { const auto peaks = rxPeaks; rxPeaks = {}; return peaks; }
 };
