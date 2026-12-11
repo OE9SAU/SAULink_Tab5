@@ -13,6 +13,7 @@ namespace ui {
 extern bool touchPtt;
 extern unsigned page;
 bool dtmfPageActive();
+void refreshAudioPeaks();
 bool begin();
 void rotateScreen(bool flipped);
 void home(const Profile& profile);
@@ -38,6 +39,10 @@ void showOtaError(const char* text);
 
 namespace app {
 extern Profile profile;
+extern AudioTuning audioTuning;
+void applyAudioTuning();
+bool saveAudioTuning();
+RxPeaks takeAudioPeaks();
 extern unsigned active;
 extern bool speakerMuted;
 extern bool screenFlipped;

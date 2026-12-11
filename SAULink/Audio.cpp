@@ -73,7 +73,7 @@ bool Audio::transmit(bool enable) {
         consumed.store(0);
         lostFrames.store(0);
         measuredFrames = peak = clipped = 0;
-        microphone = M5.Mic.begin() && M5.Mic.isEnabled() && setCodecGain(0x0e);
+        microphone = M5.Mic.begin() && M5.Mic.isEnabled() && setCodecGain(tuning.codecGain);
         opus_encoder_ctl(encoder, OPUS_RESET_STATE);
         if (microphone) {
             M5.Mic.setBufferReleaseCallback(this, [](void* context, void* buffer, size_t count) {
@@ -113,7 +113,11 @@ void Audio::receive(const uint8_t* data, size_t size) {
     int result = opus_decode(decoder, data, size, packet.pcm.data(), packet.pcm.size(), 0);
     if (result <= 0) { receiveQueue.pop_back(); return; }
     packet.size = result;
-    boostPcm(packet.pcm.data(), packet.size, 12);
+    for (unsigned i = 0; i < packet.size; ++i)
+        rxPeaks.before = std::max(rxPeaks.before, unsigned(std::abs(int(packet.pcm[i]))));
+    boostPcm(packet.pcm.data(), packet.size, tuning.rxBoost);
+    for (unsigned i = 0; i < packet.size; ++i)
+        rxPeaks.after = std::max(rxPeaks.after, unsigned(std::abs(int(packet.pcm[i]))));
 }
 
 void Audio::endReceive() {
@@ -136,7 +140,7 @@ void Audio::encode() {
             const int adjusted = int(sample) * int(gain) / 100;
             sample = adjusted;
         }
-        boostPcm(mic.data(), mic.size(), 6);
+        boostPcm(mic.data(), mic.size(), tuning.micBoost);
         if (++measuredFrames == 50) {
             printf("SAULink: Mikrofon 1s, Peak=%u/32768, Clipping=%u/16000\n", peak, clipped);
             measuredFrames = peak = clipped = 0;

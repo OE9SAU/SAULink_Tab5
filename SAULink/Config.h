@@ -20,3 +20,14 @@ Profile loadProfile(unsigned index);
 bool saveProfile(unsigned index, const Profile& profile);
 unsigned activeProfile();
 bool selectProfile(unsigned index);
+
+struct AudioTuning {
+    uint8_t codecGain = 14;
+    uint8_t micBoost = 6;
+    uint8_t rxBoost = 12;
+};
+
+struct RxPeaks {
+    unsigned before = 0;
+    unsigned after = 0;
+};

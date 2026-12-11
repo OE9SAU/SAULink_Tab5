@@ -1,5 +1,9 @@
 # Versionshistorie
 
+## v0.2.2 · 11. Dezember 2026
+
+Fünf Tipps auf den Seitentitel **Einstellungen** öffnen das Audio-Menü. Analoger Gain, Mic IN, Mic Boost, Audio OUT und RX Boost sind einstellbar. Die RX-Pegelanzeige vergleicht den Pegel vor und nach dem Boost. Talkgroup-Auswahl und Monitoring verwenden größere Schrift. Antippen einer Last-Heard-Zeile übernimmt die Talkgroup im Reflector-Modus.
+
 ## v0.2.1 · 10. Dezember 2026
 
 Das SAULink-Startlogo bleibt vor dem Dashboard mindestens 2,6 Sekunden sichtbar. Die Einstellungsseite ist mittig angeordnet und nutzt größere Schrift. Im Header stehen Firmware-Version und Modus auf derselben Schriftgrundlinie wie SAULink Tab5. Die DTMF-Tastatur in RemoteTrx sammelt bis zu 24 Zeichen und sendet den Befehl nach Antippen von **Senden**. Bei direkter SVXReflector-V2-Verbindung ist das Tastenfeld ausgegraut.

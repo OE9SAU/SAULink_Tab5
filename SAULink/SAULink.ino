@@ -55,6 +55,7 @@ constexpr uint32_t StartupLogoMinMs = 2600;
 
 namespace app {
 Profile profile;
+AudioTuning audioTuning;
 unsigned active = 0;
 bool speakerMuted = false;
 bool screenFlipped = false;
@@ -68,6 +69,22 @@ bool toggleScreen() {
     ui::rotateScreen(screenFlipped);
     return true;
 }
+
+void applyAudioTuning() {
+    audio.tuning = audioTuning;
+    audio.gain = profile.gain;
+    M5.Speaker.setVolume(speakerMuted ? 0 : profile.volume);
+}
+
+bool saveAudioTuning() {
+    Preferences preferences;
+    const uint32_t packed = audioTuning.codecGain | (uint32_t(audioTuning.micBoost) << 8) |
+        (uint32_t(audioTuning.rxBoost) << 16);
+    return saveProfile(active, profile) && preferences.begin("saulink") &&
+        preferences.putUInt("audioTune", packed) == sizeof(packed);
+}
+
+RxPeaks takeAudioPeaks() { return audio.takeRxPeaks(); }
 
 void toggleMute() {
     speakerMuted = !speakerMuted;
@@ -243,8 +260,13 @@ void setup() {
     if (!displayOk) { puts("SAULink: LVGL-Initialisierung fehlgeschlagen"); return; }
     {
         Preferences preferences;
-        if (preferences.begin("saulink", true))
+        if (preferences.begin("saulink", true)) {
             app::screenFlipped = preferences.getBool("screen180", false);
+            const uint32_t packed = preferences.getUInt("audioTune", 0x000c060e);
+            app::audioTuning.codecGain = std::min<uint32_t>(packed & 0xffu, 14u);
+            app::audioTuning.micBoost = std::min<uint32_t>((packed >> 8) & 0xffu, 12u);
+            app::audioTuning.rxBoost = std::min<uint32_t>((packed >> 16) & 0xffu, 12u);
+        }
     }
     ui::rotateScreen(app::screenFlipped);
     M5.Display.fillScreen(0);
@@ -268,6 +290,7 @@ void setup() {
     M5.Display.setBrightness(DisplayBrightness);
     puts("SAULink: Display bereit, Audio initialisieren");
     audioOk = audio.begin();
+    app::applyAudioTuning();
     radioLink.onAudio = [](const auto* data, size_t size) { audio.receive(data, size); };
     radioLink.onReceiveEnd = []() { audio.endReceive(); };
     audio.send = [](const auto* data, size_t size) { radioLink.audio(data, size); };
@@ -283,6 +306,7 @@ void setup() {
 
 void loop() {
     if (!displayOk) { delay(100); return; }
+
     if (otaRestart.load()) {
         ESP.restart();
         return;
@@ -400,6 +424,7 @@ void loop() {
         } else armed = false;
     }
     audio.poll();
+    ui::refreshAudioPeaks();
     const ui::Dashboard dashboard{radioLink.revision(), radioLink.status(), radioLink.currentSpeaker(),
         radioLink.currentSpeakerGroup(), radioLink.clients(), radioLink.lastHeard(), radioLink.ready(), radioLink.monitoredReceiveGroup()};
     ui::refresh(app::profile, dashboard, radioLink.transmitting(), usable, battery);
