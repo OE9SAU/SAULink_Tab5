@@ -1,5 +1,9 @@
 # Versionshistorie
 
+## v0.2.3 · 11. Dezember 2026
+
+Die Einstellungen sind in SVX, WLAN und Tab unterteilt. Der Bildschirmschoner bietet **AUS**, **EIN mit Logo/UHR** und **EIN mit UHR**. Die Wartezeit ist separat einstellbar. Ein Tipp auf den Bildschirmschoner öffnet wieder das Dashboard. Die Einstellung für externe PTT ist ausgeblendet.
+
 ## v0.2.2 · 11. Dezember 2026
 
 Fünf Tipps auf den Seitentitel **Einstellungen** öffnen das Audio-Menü. Analoger Gain, Mic IN, Mic Boost, Audio OUT und RX Boost sind einstellbar. Die RX-Pegelanzeige vergleicht den Pegel vor und nach dem Boost. Talkgroup-Auswahl und Monitoring verwenden größere Schrift. Antippen einer Last-Heard-Zeile übernimmt die Talkgroup im Reflector-Modus.

@@ -104,3 +104,30 @@ bool selectProfile(unsigned index) {
 }
 
 #endif
+
+#ifdef SAULINK_DESKTOP
+namespace { ScreensaverSettings desktopScreensaver; }
+#endif
+
+ScreensaverSettings loadScreensaverSettings() {
+#ifdef SAULINK_DESKTOP
+    return desktopScreensaver;
+#else
+    Preferences prefs;
+    if (!prefs.begin("saulink", true)) return {};
+    const unsigned packed = prefs.getUChar("screensaver", 4);
+    if (packed >= 16 || (packed & 3) > 2) return {};
+    return {static_cast<ScreensaverMode>(packed & 3), static_cast<uint8_t>(packed >> 2)};
+#endif
+}
+
+bool saveScreensaverSettings(ScreensaverSettings settings) {
+#ifdef SAULINK_DESKTOP
+    desktopScreensaver = settings;
+    return true;
+#else
+    Preferences prefs;
+    const uint8_t packed = (settings.delayIndex << 2) | static_cast<uint8_t>(settings.mode);
+    return prefs.begin("saulink") && prefs.putUChar("screensaver", packed) == 1;
+#endif
+}

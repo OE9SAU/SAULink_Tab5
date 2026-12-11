@@ -14,3 +14,9 @@ Alle folgenden Prüfungen sind **offen**. Das Buildziel ist für den ESP32-P4 ve
 | Akku | Messung im Akku- und USB-Betrieb, Anzeige leer/voll, Laden und Verhalten nach Standby prüfen. |
 | OTA | Von v0.1.9 auf v0.2.0 aktualisieren, danach GitHub-Versionsauswahl, Rücksprung auf v0.1.9 und erneutes Upgrade prüfen. Profilpersistenz kontrollieren. Downloadfortschritt, abgeschaltete Hintergrundbeleuchtung beim Schreiben und Übergang beim Neustart auf beiden Displayrevisionen prüfen. Falsche Prüfsumme, fehlendes NTP, Zertifikatsfehler und Stromverlust beim Download prüfen. Neuen Bootfehler provozieren und Rollback der unveränderten Altpartition verifizieren. |
 | Dauerbetrieb | 8 Stunden Empfangsbereitschaft und ca. 100 PTT-Wechsel. Heap/Stack, Jitter, Lautsprecher, Last Heard und Reconnect beobachten. |
+
+## Bildschirmschoner ab v0.2.3
+
+- Die drei Varianten sowie die Wartezeit am Tab5 einstellen und nach einem Neustart prüfen.
+- Beide Ansichten mit 0° und 180° prüfen. Der erste Tipp soll das Dashboard wecken, ohne eine dahinterliegende Taste zu bedienen.
+- Während des Bildschirmschoners RX und Touch-Wakeup prüfen. Beim Senden bleibt das Dashboard sichtbar.

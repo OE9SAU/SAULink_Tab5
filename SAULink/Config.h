@@ -31,3 +31,11 @@ struct RxPeaks {
     unsigned before = 0;
     unsigned after = 0;
 };
+
+enum class ScreensaverMode : uint8_t { Off, LogoClock, Clock };
+struct ScreensaverSettings {
+    ScreensaverMode mode = ScreensaverMode::Off;
+    uint8_t delayIndex = 1;
+};
+ScreensaverSettings loadScreensaverSettings();
+bool saveScreensaverSettings(ScreensaverSettings settings);

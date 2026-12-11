@@ -1,6 +1,7 @@
 #include "Ui.h"
 #include "Version.h"
 #include "OtaRelease.h"
+#include "ScreensaverLogo.h"
 #ifdef SAULINK_DESKTOP
 #include <src/drivers/sdl/lv_sdl_window.h>
 #include <src/drivers/sdl/lv_sdl_mouse.h>
@@ -45,10 +46,17 @@ void audioMenu();
 void openAudioMenu(lv_event_t*);
 std::vector<String> githubVersions;
 String confirmedVersion;
-uint32_t lastClockTick;
+uint32_t lastClockTick, lastSaverUpdate;
 lv_obj_t* mode;
 lv_obj_t* theme;
-lv_obj_t* external;
+lv_obj_t* saverMode;
+lv_obj_t* saverDelay;
+lv_obj_t* saverOverlay;
+lv_obj_t* saverTime;
+lv_obj_t* saverDate;
+lv_obj_t* saverStatus;
+ScreensaverSettings saverSettings;
+constexpr unsigned SaverMinutes[] = {1, 2, 5, 10};
 lv_obj_t* profiles;
 uint32_t shownRevision = UINT32_MAX;
 bool displayedTx = false, displayedUsable = false;
@@ -101,6 +109,8 @@ void reset(unsigned next, const char* title) {
     touchPtt = false;
     page = next;
     lv_obj_clean(root);
+    saverOverlay = nullptr;
+    lv_display_trigger_activity(nullptr);
     keyboard = nullptr;
     feedback = nullptr;
     for (auto& field : fields) field = nullptr;
@@ -232,7 +242,6 @@ void save(lv_event_t*) {
     draft.tg = group;
     draft.remote = lv_dropdown_get_selected(mode) == 1;
     draft.dark = lv_dropdown_get_selected(theme) == 0;
-    draft.extPtt = lv_obj_has_state(external, LV_STATE_CHECKED);
     if (draft.ssid.length() > 32 || draft.password.length() > 64 || draft.host.length() > 253 ||
         draft.call.length() > 32 || draft.key.length() > 128 || draft.monitors.length() > 352) {
         message("Ein Feld ist in UTF-8 zu lang.");
@@ -243,6 +252,14 @@ void save(lv_event_t*) {
         message("WLAN und Server eintragen. Reflector V2 verlangt Rufzeichen und AUTH_KEY.");
         return;
     }
+    const ScreensaverSettings nextSaver{
+        static_cast<ScreensaverMode>(lv_dropdown_get_selected(saverMode)),
+        static_cast<uint8_t>(lv_dropdown_get_selected(saverDelay))};
+    if (!saveScreensaverSettings(nextSaver)) {
+        message("Bildschirmschoner konnte nicht gespeichert werden.");
+        return;
+    }
+    saverSettings = nextSaver;
     app::apply(lv_dropdown_get_selected(profiles), draft);
 }
 lv_obj_t* dropdown(const char* options, unsigned selected, int x, int y, int width) {
@@ -258,47 +275,60 @@ void settings(unsigned index) {
     settingsTaps = 0;
     draft = loadProfile(index);
     reset(Settings, "Einstellungen");
-    constexpr int left = 120;
-    constexpr int right = 652;
-    constexpr int fieldWidth = 508;
-    constexpr int top = 109;
+    constexpr int left = 68, middle = 468, right = 868, width = 344;
     constexpr auto* font = &lv_font_montserrat_26;
-    profiles = dropdown("Profil 1\nProfil 2\nProfil 3\nProfil 4", index, left, top, 170);
-    lv_obj_add_event_cb(profiles, loadDraft, LV_EVENT_VALUE_CHANGED, nullptr);
-    mode = dropdown("Reflector V2\nRemoteTrx 2.8", draft.remote, 312, top, 238);
-    theme = dropdown("Dark\nLight", !draft.dark, 572, top, 145);
-    for (auto* control : {profiles, mode, theme}) {
-        textStyle(control, fg(), font);
-        lv_obj_set_height(control, 52);
-        auto* list = lv_dropdown_get_list(control);
-        textStyle(list, fg(), font);
-        lv_obj_set_style_text_color(list, lv_color_hex(fg()), LV_PART_SELECTED);
+    for (int x : {left, middle, right}) {
+        auto* card = lv_obj_create(root);
+        boxStyle(card, surface());
+        lv_obj_set_pos(card, x - 20, 105);
+        lv_obj_set_size(card, 384, 510);
+        lv_obj_remove_flag(card, LV_OBJ_FLAG_SCROLLABLE);
+        lv_obj_remove_flag(card, LV_OBJ_FLAG_CLICKABLE);
     }
-    external = lv_checkbox_create(root);
-    lv_checkbox_set_text(external, "Externe PTT");
-    textStyle(external, fg(), font);
-    lv_obj_set_pos(external, 739, 120);
-    lv_obj_set_state(external, LV_STATE_CHECKED, draft.extPtt);
-    auto* backButton = button("Zurueck", 970, top, 190, 52, back);
+    label(root, "SVX-Einstellungen", left, 121, fg(), font);
+    label(root, "WLAN", middle, 121, fg(), font);
+    label(root, "Tab-Einstellungen", right, 121, fg(), font);
+    auto* backButton = button("Zurueck", 1060, 17, 185, 47, back);
     textStyle(lv_obj_get_child(backButton, 0), InkWhite, font);
-    field(Ssid, "WLAN SSID", draft.ssid.c_str(), left, 181, 32, false, false, fieldWidth);
-    field(Password, "WLAN-Passwort", draft.password.c_str(), right, 181, 64, true, false, fieldWidth);
-    field(Host, "Serveradresse", draft.host.c_str(), left, 269, 253, false, false, fieldWidth);
-    field(Port, "TCP-Port", String(draft.port).c_str(), right, 269, 5, false, true, fieldWidth);
-    field(Call, "Rufzeichen", draft.call.c_str(), left, 357, 32, false, false, fieldWidth);
-    field(Key, "AUTH_KEY", draft.key.c_str(), right, 357, 128, true, false, fieldWidth);
-    field(Group, "Talkgroup", String(draft.tg).c_str(), left, 445, 10, false, true, fieldWidth);
-    field(Monitor, "Monitoring (TG-Liste mit Komma)", draft.monitors.c_str(), right, 445, 352, false, false, fieldWidth);
-    auto* note = label(root, "Reflector: gleicher TCP-/UDP-Port. RemoteTrx: nur TCP.", left, 551, muted(), font);
-    lv_obj_set_width(note, 1040);
-    lv_obj_set_style_text_align(note, LV_TEXT_ALIGN_CENTER, 0);
-    auto* saveButton = button("Speichern und verbinden", 260, 602, 370, 60, save);
-    auto* rotateButton = button(app::screenFlipped ? "Display: 180 Grad" : "Display: 0 Grad",
-        650, 602, 370, 60, [](lv_event_t* event) {
+    profiles = dropdown("Profil 1\nProfil 2\nProfil 3\nProfil 4", index, left, 160, 125);
+    lv_obj_add_event_cb(profiles, loadDraft, LV_EVENT_VALUE_CHANGED, nullptr);
+    mode = dropdown("Reflector V2\nRemoteTrx 2.8", draft.remote, left + 137, 160, 207);
+
+    field(Host, "Serveradresse", draft.host.c_str(), left, 212, 253, false, false, width);
+    field(Port, "TCP-Port", String(draft.port).c_str(), left, 292, 5, false, true, 123);
+    field(Call, "Rufzeichen", draft.call.c_str(), left + 135, 292, 32, false, false, 209);
+    field(Key, "AUTH_KEY", draft.key.c_str(), left, 372, 128, true, false, width);
+    field(Group, "Talkgroup", String(draft.tg).c_str(), left, 452, 10, false, true, width);
+    field(Monitor, "Monitoring (TG-Liste)", draft.monitors.c_str(), left, 532, 352, false, false, width);
+    field(Ssid, "WLAN SSID", draft.ssid.c_str(), middle, 160, 32, false, false, width);
+    field(Password, "WLAN-Passwort", draft.password.c_str(), middle, 240, 64, true, false, width);
+    for (auto* entry : {fields[Host], fields[Port], fields[Call], fields[Key],
+                        fields[Group], fields[Monitor], fields[Ssid], fields[Password]}) {
+        lv_obj_set_style_bg_color(entry, lv_color_hex(paletteDark ? 0x24374B : 0xEAF1F8), 0);
+    }
+
+    label(root, "Darstellung", right, 160, muted(), font);
+    theme = dropdown("Dark\nLight", !draft.dark, right, 192, width);
+    label(root, "Display-Drehung", right, 240, muted(), font);
+    auto* rotateButton = button(app::screenFlipped ? "180 Grad" : "0 Grad",
+        right, 272, width, 44, [](lv_event_t* event) {
         if (!app::toggleScreen()) { message("Drehung konnte nicht gespeichert werden."); return; }
         lv_label_set_text(lv_obj_get_child(lv_event_get_target_obj(event), 0),
-                          app::screenFlipped ? "Display: 180 Grad" : "Display: 0 Grad");
+                          app::screenFlipped ? "180 Grad" : "0 Grad");
     });
+    label(root, "Bildschirmschoner", right, 320, muted(), font);
+    saverMode = dropdown("AUS\nEIN mit Logo/UHR\nEIN mit UHR",
+                         static_cast<unsigned>(saverSettings.mode), right, 352, width);
+    label(root, "Wartezeit", right, 400, muted(), font);
+    saverDelay = dropdown("1 Minute\n2 Minuten\n5 Minuten\n10 Minuten",
+                          saverSettings.delayIndex, right, 432, width);
+    for (auto* control : {profiles, mode, theme, saverMode, saverDelay}) {
+        textStyle(control, fg(), &lv_font_montserrat_20);
+        auto* list = lv_dropdown_get_list(control);
+        textStyle(list, fg(), &lv_font_montserrat_20);
+        lv_obj_set_style_text_color(list, lv_color_hex(fg()), LV_PART_SELECTED);
+    }
+    auto* saveButton = button("Speichern und verbinden", 455, 625, 370, 52, save);
     textStyle(lv_obj_get_child(saveButton, 0), InkWhite, font);
     textStyle(lv_obj_get_child(rotateButton, 0), InkWhite, font);
 }
@@ -588,6 +618,7 @@ bool begin() {
     lv_indev_set_read_cb(input, inputRead);
 #endif
     root = lv_screen_active();
+    saverSettings = loadScreensaverSettings();
     return true;
 }
 
@@ -684,8 +715,83 @@ void refreshAudioPeaks() {
     lv_label_set_text_fmt(peakLabel, "RX vor Boost: %u / 32768\nRX nach Boost: %u / 32768", peaks.before, peaks.after);
 }
 
+namespace {
+void closeScreensaver() {
+    if (!saverOverlay) return;
+    lv_obj_delete(saverOverlay);
+    saverOverlay = nullptr;
+    lv_display_trigger_activity(nullptr);
+}
+
+void showScreensaver() {
+    using namespace screensaver;
+    static const lv_image_dsc_t logo{
+        .header = {.magic = LV_IMAGE_HEADER_MAGIC, .cf = LV_COLOR_FORMAT_RGB565,
+                   .w = LogoWidth, .h = LogoHeight, .stride = 2 * LogoWidth},
+        .data_size = sizeof(LogoPixels),
+        .data = reinterpret_cast<const uint8_t*>(LogoPixels)
+    };
+    const bool hasLogo = saverSettings.mode == ScreensaverMode::LogoClock;
+    saverOverlay = lv_obj_create(root);
+    boxStyle(saverOverlay, 0);
+    lv_obj_set_style_radius(saverOverlay, 0, 0);
+    lv_obj_set_size(saverOverlay, 1280, 720);
+    lv_obj_remove_flag(saverOverlay, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_add_flag(saverOverlay, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_event_cb(saverOverlay, [](lv_event_t*) { closeScreensaver(); },
+                        LV_EVENT_CLICKED, nullptr);
+    if (hasLogo) {
+        auto* image = lv_image_create(saverOverlay);
+        lv_image_set_src(image, &logo);
+        lv_obj_align(image, LV_ALIGN_TOP_MID, 0, 135);
+    }
+    saverTime = label(saverOverlay, "--:--", 0, 0, 0xE5EDF7,
+                      hasLogo ? &lv_font_montserrat_36 : &lv_font_montserrat_48);
+    saverDate = label(saverOverlay, "--.--.----", 0, 0, 0xAEBDCE, &lv_font_montserrat_36);
+    saverStatus = label(saverOverlay, "", 0, 0, 0x839BB6, &lv_font_montserrat_26);
+    lv_obj_align(saverTime, LV_ALIGN_TOP_MID, 0, hasLogo ? 405 : 260);
+    if (!hasLogo) {
+        lv_obj_set_style_transform_pivot_x(saverTime, lv_pct(50), 0);
+        lv_obj_set_style_transform_pivot_y(saverTime, lv_pct(50), 0);
+        lv_obj_set_style_transform_scale(saverTime, 512, 0);
+    }
+    lv_obj_align(saverDate, LV_ALIGN_TOP_MID, 0, hasLogo ? 456 : 340);
+    lv_obj_align(saverStatus, LV_ALIGN_TOP_MID, 0, hasLogo ? 523 : 413);
+}
+
+void refreshScreensaver(const Profile& profile, const Dashboard& data, bool tx) {
+    if (tx || touchPtt) {
+        closeScreensaver();
+        lv_display_trigger_activity(nullptr);
+        return;
+    }
+    const bool start = !saverOverlay && saverSettings.mode != ScreensaverMode::Off &&
+        lv_display_get_inactive_time(nullptr) >= SaverMinutes[saverSettings.delayIndex] * 60000;
+    if (start) showScreensaver();
+    if (!saverOverlay || (!start && lv_tick_elaps(lastSaverUpdate) < 500)) return;
+    lastSaverUpdate = lv_tick_get();
+
+    const auto now = std::time(nullptr);
+    std::tm local{};
+    char timeText[8] = "--:--", dateText[16] = "--.--.----";
+    if (now >= 1700000000 && localtime_r(&now, &local)) {
+        std::strftime(timeText, sizeof(timeText), "%H:%M", &local);
+        std::strftime(dateText, sizeof(dateText), "%d.%m.%Y", &local);
+    }
+    if (start || std::strcmp(lv_label_get_text(saverTime), timeText) != 0)
+        lv_label_set_text(saverTime, timeText);
+    if (std::strcmp(lv_label_get_text(saverDate), dateText) != 0)
+        lv_label_set_text(saverDate, dateText);
+    const String status = (profile.remote ? String("RemoteTrx") :
+        "TG " + String(data.monitorGroup ? data.monitorGroup : profile.tg)) +
+        (data.connected ? "  /  Verbunden" : "  /  Offline");
+    if (status != lv_label_get_text(saverStatus)) lv_label_set_text(saverStatus, status.c_str());
+}
+}
+
 void refresh(const Profile& profile, const Dashboard& data, bool tx, bool usable, int battery) {
     if (page != Home) return;
+    refreshScreensaver(profile, data, tx);
     if (lv_tick_elaps(lastClockTick) >= 1000) {
         lastClockTick = lv_tick_get();
         const auto now = std::time(nullptr);

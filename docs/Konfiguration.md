@@ -46,7 +46,7 @@ Beide historischen Protokolle authentifizieren per HMAC-SHA1-Challenge. Für den
 ## PTT und DTMF
 
 - Im Hauptbildschirm **PTT halten**. Loslassen oder Verlassen der Tastenfläche beendet die Sendung. Eine Sendung endet nach höchstens 60 Sekunden. Zum erneuten Senden zuerst loslassen. Nach einem Verbindungsabbruch muss PTT erneut betätigt werden.
-- Für externe PTT **Externe PTT** im Profil einschalten. Die Firmware erwartet einen potentialfreien Schliesser zwischen **GND und GPIO53** am Grove-Port (SDA, 3,3-V-Logik, interner Pull-up, aktiv-low). GND und GPIO53 anhand der Tab5-Pinbelegung identifizieren. Den VCC-Pin frei lassen. Der Port dient in dieser Konfiguration dem Taster.
+- Die Option für externe PTT ist in v0.2.3 ausgeblendet. Eine bereits gespeicherte Aktivierung gilt weiter. Die Firmware erwartet einen potentialfreien Schliesser zwischen **GND und GPIO53** am Grove-Port (SDA, 3,3-V-Logik, interner Pull-up, aktiv-low). GND und GPIO53 anhand der Tab5-Pinbelegung identifizieren. Den VCC-Pin frei lassen. Der Port dient in dieser Konfiguration dem Taster.
 - Unter **DTMF** im RemoteTrx-Modus den Befehl eingeben und **Senden** antippen. Zeichen lassen sich einzeln löschen oder komplett leeren. Bei direkter SVXReflector-V2-Verbindung ist die Eingabe ausgegraut.
 - Die Audio-Schnittstelle des Tab5 arbeitet in dieser Firmware halbduplex. Der Lautsprecher wird beim lokalen Senden pausiert.
 
@@ -84,3 +84,9 @@ die beiden Boost-Werte gelten für das ganze Gerät.
 
 Im Dashboard kann im Reflector-Modus eine Talkgroup auch durch Antippen
 eines Eintrags in **Last Heard** gewählt werden.
+
+## Bildschirmschoner
+
+Unter **Einstellungen → Tab-Einstellungen → Bildschirmschoner** stehen **AUS**, **EIN mit Logo/UHR** und **EIN mit UHR**. Die Wartezeit von 1, 2, 5 oder 10 Minuten gilt für das Dashboard. Die Auswahl und Wartezeit gelten für alle Verbindungsprofile. Tippe auf den Bildschirmschoner, um zum Dashboard zurückzukehren.
+
+Die Uhr übernimmt die Systemzeit des Tab5. Im Reflector-Modus zeigt die Statuszeile die Talkgroup, im RemoteTrx-Modus den Modusnamen.

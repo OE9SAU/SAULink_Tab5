@@ -17,3 +17,11 @@ Stand 9. Dezember 2026.
 Die POSIX-Testadapter führen den produktiven Protokollcode aus. Die Gegenstellen sind SVXLink-Dienste mit lokalem Testprofil. Die Tests schicken kein Audio über einen Funksender.
 
 Die Laufzeitprüfung auf dem Tab5, insbesondere für DSI/Touch, I²S-Audio, ESP-Hosted-WLAN, Akku und OTA-Rollback, ist offen. Das Image wurde in dieser Umgebung ohne angeschlossenes Tab5 für den Windows-Flash vorbereitet. Siehe [Hardwaretests](Hardwaretests.md).
+
+## v0.2.3
+
+ESP32-P4-Build mit Arduino-ESP32 3.3.2 erfolgreich. Die App passt in den vorhandenen OTA-Slot. Partitionstabelle und App-Offset wurden gegen v0.2.2 geprüft.
+
+Der LVGL-Desktop-Test prüfte das Dropdown, alle drei Varianten, die Wartezeit, Aufwecken und DTMF-Bedienung. Die Protokolltests gegen SVXReflector V2 und RemoteTrx 2.8 liefen erfolgreich.
+
+Die Geräteprüfung von Bildschirmschoner, Touch, NVS und OTA ist offen.
