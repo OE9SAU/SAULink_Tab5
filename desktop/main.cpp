@@ -42,7 +42,12 @@ Profile profile = sample();
 unsigned active = 0;
 bool speakerMuted = false;
 bool screenFlipped = false;
-bool toggleScreen() { screenFlipped = !screenFlipped; return true; }
+bool setScreenRotation(bool flipped) { screenFlipped = flipped; return true; }
+uint8_t displayBrightness = DefaultDisplayBrightness;
+bool setDisplayBrightness(uint8_t percent, bool save) {
+    if (save) displayBrightness = percent;
+    return true;
+}
 void toggleMute() { speakerMuted = !speakerMuted; }
 
 void apply(unsigned index, const Profile& next) {

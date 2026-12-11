@@ -50,7 +50,7 @@ Beide historischen Protokolle authentifizieren per HMAC-SHA1-Challenge. Für den
 - Unter **DTMF** im RemoteTrx-Modus den Befehl eingeben und **Senden** antippen. Zeichen lassen sich einzeln löschen oder komplett leeren. Bei direkter SVXReflector-V2-Verbindung ist die Eingabe ausgegraut.
 - Die Audio-Schnittstelle des Tab5 arbeitet in dieser Firmware halbduplex. Der Lautsprecher wird beim lokalen Senden pausiert.
 
-In **Einstellungen** speichert **Display: 0 Grad / 180 Grad** die Drehung für Anzeige und Touch geräteweit. Die Dashboard-Uhr steht auf Reglerhöhe und zeigt Datum sowie Stunden und Minuten. Last Heard zeigt eine laufende Aussendung als `live` und nach Talker-Stop die gemessene Dauer. Fehlt das Endereignis, steht `--`.
+Unter **Einstellungen → Tab-Einstellungen** wählst du die Display-Drehung **0°** oder **180°**. Der Regler **Helligkeit** ändert die Anzeige sofort. Nach dem Loslassen bleibt die Einstellung gespeichert. Beide Werte gelten geräteweit. Die Dashboard-Uhr steht auf Reglerhöhe und zeigt Datum sowie Stunden und Minuten. Last Heard zeigt eine laufende Aussendung als `live` und nach Talker-Stop die gemessene Dauer. Fehlt das Endereignis, steht `--`.
 
 ## OTA direkt von GitHub
 
@@ -90,3 +90,5 @@ eines Eintrags in **Last Heard** gewählt werden.
 Unter **Einstellungen → Tab-Einstellungen → Bildschirmschoner** stehen **AUS**, **EIN mit Logo/UHR** und **EIN mit UHR**. Die Wartezeit von 1, 2, 5 oder 10 Minuten gilt für das Dashboard. Die Auswahl und Wartezeit gelten für alle Verbindungsprofile. Tippe auf den Bildschirmschoner, um zum Dashboard zurückzukehren.
 
 Die Uhr übernimmt die Systemzeit des Tab5. Im Reflector-Modus zeigt die Statuszeile die Talkgroup, im RemoteTrx-Modus den Modusnamen.
+
+Seit v0.2.4 sitzt das Logo in Variante E oberhalb der großen Uhr. Bei Empfang am Reflector zeigt die Statuszeile **RX** oder **MONITOR RX** in Hellblau, gefolgt von Rufzeichen und empfangener Talkgroup. Nach dem Durchgang erscheint der Verbindungsstatus.

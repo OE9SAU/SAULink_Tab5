@@ -1,5 +1,9 @@
 # Versionshistorie
 
+## v0.2.4 · 11. Dezember 2026
+
+Die Display-Drehung ist als Dropdown mit **0°** und **180°** ausgeführt. Ein Schieberegler stellt die Display-Helligkeit von 10 bis 100 % ein. Der Bildschirmschoner mit Logo zeigt die große Uhr aus Variante E. Beim Reflector-Empfang zeigt der Schoner **RX** oder **MONITOR RX**, das Rufzeichen und die Talkgroup.
+
 ## v0.2.3 · 11. Dezember 2026
 
 Die Einstellungen sind in SVX, WLAN und Tab unterteilt. Der Bildschirmschoner bietet **AUS**, **EIN mit Logo/UHR** und **EIN mit UHR**. Die Wartezeit ist separat einstellbar. Ein Tipp auf den Bildschirmschoner öffnet wieder das Dashboard. Die Einstellung für externe PTT ist ausgeblendet.

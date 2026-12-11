@@ -9,6 +9,7 @@
 #include <M5Unified.h>
 #include <esp_heap_caps.h>
 #endif
+#include <algorithm>
 #include <string>
 #include <cstring>
 #include <ctime>
@@ -310,27 +311,49 @@ void settings(unsigned index) {
     label(root, "Darstellung", right, 160, muted(), font);
     theme = dropdown("Dark\nLight", !draft.dark, right, 192, width);
     label(root, "Display-Drehung", right, 240, muted(), font);
-    auto* rotateButton = button(app::screenFlipped ? "180 Grad" : "0 Grad",
-        right, 272, width, 44, [](lv_event_t* event) {
-        if (!app::toggleScreen()) { message("Drehung konnte nicht gespeichert werden."); return; }
-        lv_label_set_text(lv_obj_get_child(lv_event_get_target_obj(event), 0),
-                          app::screenFlipped ? "180 Grad" : "0 Grad");
-    });
+    auto* rotation = dropdown("0°\n180°", app::screenFlipped, right, 272, width);
+    lv_obj_add_event_cb(rotation, [](lv_event_t* event) {
+        auto* control = lv_event_get_target_obj(event);
+        if (app::setScreenRotation(lv_dropdown_get_selected(control) == 1)) return;
+        lv_dropdown_set_selected(control, app::screenFlipped);
+        message("Drehung konnte nicht gespeichert werden.");
+    }, LV_EVENT_VALUE_CHANGED, nullptr);
     label(root, "Bildschirmschoner", right, 320, muted(), font);
     saverMode = dropdown("AUS\nEIN mit Logo/UHR\nEIN mit UHR",
                          static_cast<unsigned>(saverSettings.mode), right, 352, width);
     label(root, "Wartezeit", right, 400, muted(), font);
     saverDelay = dropdown("1 Minute\n2 Minuten\n5 Minuten\n10 Minuten",
                           saverSettings.delayIndex, right, 432, width);
-    for (auto* control : {profiles, mode, theme, saverMode, saverDelay}) {
+    for (auto* control : {profiles, mode, theme, rotation, saverMode, saverDelay}) {
         textStyle(control, fg(), &lv_font_montserrat_20);
         auto* list = lv_dropdown_get_list(control);
         textStyle(list, fg(), &lv_font_montserrat_20);
         lv_obj_set_style_text_color(list, lv_color_hex(fg()), LV_PART_SELECTED);
     }
+    auto* brightnessCaption = label(root, "", right, 490, muted(), font);
+    lv_label_set_text_fmt(brightnessCaption, "Helligkeit %u%%", unsigned(app::displayBrightness));
+    auto* brightness = lv_slider_create(root);
+    lv_obj_set_pos(brightness, right + 10, 540);
+    lv_obj_set_size(brightness, width - 20, 14);
+    lv_obj_set_ext_click_area(brightness, 14);
+    lv_slider_set_range(brightness, app::MinDisplayBrightness, 100);
+    lv_slider_set_value(brightness, app::displayBrightness, LV_ANIM_OFF);
+    lv_obj_add_event_cb(brightness, [](lv_event_t* event) {
+        const auto code = lv_event_get_code(event);
+        if (code != LV_EVENT_VALUE_CHANGED && code != LV_EVENT_RELEASED &&
+            code != LV_EVENT_PRESS_LOST) return;
+        auto* control = lv_event_get_target_obj(event);
+        auto* caption = static_cast<lv_obj_t*>(lv_event_get_user_data(event));
+        auto value = static_cast<uint8_t>(lv_slider_get_value(control));
+        if (!app::setDisplayBrightness(value, code != LV_EVENT_VALUE_CHANGED)) {
+            value = app::displayBrightness;
+            lv_slider_set_value(control, value, LV_ANIM_OFF);
+            message("Helligkeit konnte nicht gespeichert werden.");
+        }
+        lv_label_set_text_fmt(caption, "Helligkeit %u%%", unsigned(value));
+    }, LV_EVENT_ALL, brightnessCaption);
     auto* saveButton = button("Speichern und verbinden", 455, 625, 370, 52, save);
     textStyle(lv_obj_get_child(saveButton, 0), InkWhite, font);
-    textStyle(lv_obj_get_child(rotateButton, 0), InkWhite, font);
 }
 void openAudioMenu(lv_event_t*) {
     if (++settingsTaps < 5) return;
@@ -743,20 +766,19 @@ void showScreensaver() {
     if (hasLogo) {
         auto* image = lv_image_create(saverOverlay);
         lv_image_set_src(image, &logo);
-        lv_obj_align(image, LV_ALIGN_TOP_MID, 0, 135);
+        lv_obj_align(image, LV_ALIGN_TOP_MID, 0, 80);
     }
     saverTime = label(saverOverlay, "--:--", 0, 0, 0xE5EDF7,
-                      hasLogo ? &lv_font_montserrat_36 : &lv_font_montserrat_48);
+                      &lv_font_montserrat_48);
     saverDate = label(saverOverlay, "--.--.----", 0, 0, 0xAEBDCE, &lv_font_montserrat_36);
     saverStatus = label(saverOverlay, "", 0, 0, 0x839BB6, &lv_font_montserrat_26);
-    lv_obj_align(saverTime, LV_ALIGN_TOP_MID, 0, hasLogo ? 405 : 260);
-    if (!hasLogo) {
-        lv_obj_set_style_transform_pivot_x(saverTime, lv_pct(50), 0);
-        lv_obj_set_style_transform_pivot_y(saverTime, lv_pct(50), 0);
-        lv_obj_set_style_transform_scale(saverTime, 512, 0);
-    }
-    lv_obj_align(saverDate, LV_ALIGN_TOP_MID, 0, hasLogo ? 456 : 340);
-    lv_obj_align(saverStatus, LV_ALIGN_TOP_MID, 0, hasLogo ? 523 : 413);
+    lv_obj_align(saverTime, LV_ALIGN_TOP_MID, 0, hasLogo ? 380 : 260);
+    lv_obj_set_style_transform_pivot_x(saverTime, lv_pct(50), 0);
+    lv_obj_set_style_transform_pivot_y(saverTime, lv_pct(50), 0);
+    lv_obj_set_style_transform_scale(saverTime, 512, 0);
+    lv_obj_align(saverDate, LV_ALIGN_TOP_MID, 0, hasLogo ? 505 : 340);
+    lv_obj_align(saverStatus, LV_ALIGN_TOP_MID, 0, hasLogo ? 570 : 413);
+    lv_label_set_recolor(saverStatus, true);
 }
 
 void refreshScreensaver(const Profile& profile, const Dashboard& data, bool tx) {
@@ -782,9 +804,18 @@ void refreshScreensaver(const Profile& profile, const Dashboard& data, bool tx) 
         lv_label_set_text(saverTime, timeText);
     if (std::strcmp(lv_label_get_text(saverDate), dateText) != 0)
         lv_label_set_text(saverDate, dateText);
-    const String status = (profile.remote ? String("RemoteTrx") :
-        "TG " + String(data.monitorGroup ? data.monitorGroup : profile.tg)) +
-        (data.connected ? "  /  Verbunden" : "  /  Offline");
+    const uint32_t listeningGroup = data.monitorGroup ? data.monitorGroup : profile.tg;
+    String status;
+    if (data.connected && !profile.remote && data.speakerGroup == listeningGroup &&
+        !data.speaker.empty()) {
+        auto call = data.speaker;
+        std::replace(call.begin(), call.end(), '#', '?');
+        status = String(data.monitorGroup ? "#67bdff " LV_SYMBOL_BULLET " MONITOR RX#" : "#67bdff " LV_SYMBOL_BULLET " RX#") +
+            " • " + call.c_str() + " • TG " + String(listeningGroup);
+    } else {
+        status = (profile.remote ? String("RemoteTrx") : "TG " + String(listeningGroup)) +
+            (data.connected ? " • Verbunden" : " • Offline");
+    }
     if (status != lv_label_get_text(saverStatus)) lv_label_set_text(saverStatus, status.c_str());
 }
 }

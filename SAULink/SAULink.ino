@@ -49,7 +49,6 @@ bool releaseLoading = false;
 std::atomic<bool> releaseLoaded{false};
 std::vector<String> releaseVersions;
 const char* releaseError = nullptr;
-constexpr uint8_t DisplayBrightness = 160;
 constexpr uint32_t StartupLogoMinMs = 2600;
 }
 
@@ -60,13 +59,28 @@ unsigned active = 0;
 bool speakerMuted = false;
 bool screenFlipped = false;
 
-bool toggleScreen() {
+uint8_t displayBrightness = DefaultDisplayBrightness;
+
+bool setScreenRotation(bool next) {
+    if (next == screenFlipped) return true;
     Preferences preferences;
-    const bool next = !screenFlipped;
     if (!preferences.begin("saulink") || preferences.putBool("screen180", next) != 1)
         return false;
     screenFlipped = next;
     ui::rotateScreen(screenFlipped);
+    return true;
+}
+
+bool setDisplayBrightness(uint8_t percent, bool save) {
+    if (save && percent != displayBrightness) {
+        Preferences preferences;
+        if (!preferences.begin("saulink") || preferences.putUChar("screenBright", percent) != 1) {
+            setDisplayBrightness(displayBrightness, false);
+            return false;
+        }
+        displayBrightness = percent;
+    }
+    M5.Display.setBrightness((percent * 255 + 50) / 100);
     return true;
 }
 
@@ -262,6 +276,8 @@ void setup() {
         Preferences preferences;
         if (preferences.begin("saulink", true)) {
             app::screenFlipped = preferences.getBool("screen180", false);
+            app::displayBrightness = std::clamp(preferences.getUChar("screenBright", app::DefaultDisplayBrightness),
+                app::MinDisplayBrightness, uint8_t{100});
             const uint32_t packed = preferences.getUInt("audioTune", 0x000c060e);
             app::audioTuning.codecGain = std::min<uint32_t>(packed & 0xffu, 14u);
             app::audioTuning.micBoost = std::min<uint32_t>((packed >> 8) & 0xffu, 12u);
@@ -275,7 +291,7 @@ void setup() {
         (M5.Display.height() - startup::LogoHeight) / 2);
     if (logoDrawn) {
         M5.Display.waitDisplay();
-        M5.Display.setBrightness(DisplayBrightness);
+        app::setDisplayBrightness(app::displayBrightness, false);
     }
     const auto logoShownAt = millis();
     app::active = activeProfile();
@@ -287,7 +303,7 @@ void setup() {
     M5.Display.setBrightness(0);
     lv_refr_now(nullptr);
     M5.Display.waitDisplay();
-    M5.Display.setBrightness(DisplayBrightness);
+    app::setDisplayBrightness(app::displayBrightness, false);
     puts("SAULink: Display bereit, Audio initialisieren");
     audioOk = audio.begin();
     app::applyAudioTuning();
@@ -317,7 +333,7 @@ void loop() {
         if (otaDisplayBlanked.exchange(false)) {
             lv_refr_now(nullptr);
             M5.Display.waitDisplay();
-            M5.Display.setBrightness(DisplayBrightness);
+            app::setDisplayBrightness(app::displayBrightness, false);
         }
     }
     if (otaDisplayBlanked.load()) { delay(5); return; }

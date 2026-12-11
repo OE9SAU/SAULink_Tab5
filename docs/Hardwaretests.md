@@ -20,3 +20,9 @@ Alle folgenden Prüfungen sind **offen**. Das Buildziel ist für den ESP32-P4 ve
 - Die drei Varianten sowie die Wartezeit am Tab5 einstellen und nach einem Neustart prüfen.
 - Beide Ansichten mit 0° und 180° prüfen. Der erste Tipp soll das Dashboard wecken, ohne eine dahinterliegende Taste zu bedienen.
 - Während des Bildschirmschoners RX und Touch-Wakeup prüfen. Beim Senden bleibt das Dashboard sichtbar.
+
+## Display und RX-Anzeige ab v0.2.4
+
+- Beide Dropdown-Werte für die Display-Drehung wählen und die Touch-Ausrichtung nach jedem Wechsel prüfen.
+- Helligkeit ändern, neu starten und die gespeicherte Helligkeit kontrollieren.
+- Bei aktivem Bildschirmschoner auf der eigenen und auf einer überwachten Talkgroup empfangen. Die Statuszeile soll Sprecher und TG zeigen und am Ende zur Verbindungsanzeige zurückkehren.
