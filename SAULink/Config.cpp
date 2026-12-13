@@ -42,6 +42,10 @@ struct StoredProfile {
     uint32_t tg;
     char ssid[33], password[65], host[254], call[33], key[129], monitors[353];
 };
+struct StoredNodeInfo {
+    char sysop[MaxSysopBytes + 1], description[MaxDescriptionBytes + 1];
+};
+String nodeInfoKey(unsigned index) { return String("nodeinfo") + index; }
 String profileKey(unsigned index) { return String("profile") + index; }
 }
 
@@ -66,6 +70,12 @@ Profile loadProfile(unsigned index) {
     p.extPtt = saved.ext;
     p.volume = saved.volume;
     p.gain = saved.gain > 100 ? 100 : saved.gain;
+    StoredNodeInfo node{};
+    if (prefs.getBytesLength(nodeInfoKey(index).c_str()) == sizeof(node) &&
+        prefs.getBytes(nodeInfoKey(index).c_str(), &node, sizeof(node)) == sizeof(node)) {
+        p.sysop = text(node.sysop);
+        p.description = text(node.description);
+    }
     return p;
 }
 
@@ -88,7 +98,13 @@ bool saveProfile(unsigned index, const Profile& p) {
     Preferences prefs;
     if (!prefs.begin("saulink") ||
         prefs.putBytes(profileKey(index).c_str(), &s, sizeof(s)) != sizeof(s)) return false;
-    return true;
+    const auto key = nodeInfoKey(index);
+    if (!p.sysop.length() && !p.description.length())
+        return !prefs.isKey(key.c_str()) || prefs.remove(key.c_str());
+    StoredNodeInfo node{};
+    p.sysop.toCharArray(node.sysop, sizeof(node.sysop));
+    p.description.toCharArray(node.description, sizeof(node.description));
+    return prefs.putBytes(key.c_str(), &node, sizeof(node)) == sizeof(node);
 }
 
 unsigned activeProfile() {

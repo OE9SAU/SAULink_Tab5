@@ -40,6 +40,7 @@ class Link {
     void updateSpeaker();
     void followMonitor();
     void subscribeMonitor();
+    void sendNodeInfo();
     void selectReflectorGroup(uint32_t group);
     std::vector<uint32_t> monitored;
     uint32_t monitorGroup = 0;
@@ -49,6 +50,7 @@ public:
     std::function<void(const uint8_t*, size_t)> onAudio;
     std::function<void()> onReceiveEnd;
     void configure(const Profile& profile);
+    void refreshProfile(const Profile& profile);
     void poll();
     bool ready() const { return state == State::Ready; }
     bool transmitting() const { return keyed; }

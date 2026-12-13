@@ -4,7 +4,7 @@
 
 Unter **Einstellungen** eines von vier Profilen wählen. WLAN-SSID, WLAN-Passwort, Serveradresse und Port eintragen. Das Tab5 verwendet das 2,4-GHz-WLAN des integrierten ESP32-C6. Für ein offenes WLAN kann das Passwort leer bleiben. Serveradresse als DNS-Name oder IPv4-Adresse eingeben, ohne Schema und Pfad.
 
-Mit **Speichern und verbinden** wird das Profil aktiv. Ein Wechsel der Profilnummer im Einstellungsformular lädt den gespeicherten Inhalt und verwirft offene Änderungen im bisherigen Formular. Rufzeichen werden in Grossbuchstaben gespeichert. Light/Dark, Lautstärke, Mikrofonpegel und externe PTT gelten je Profil. Die ESP32-NVS speichert die Zugangsdaten lokal. Dieses Entwicklungsimage verwendet keine NVS-Verschlüsselung.
+Mit **Speichern** wird das Profil aktiv. Ein Wechsel der Profilnummer im Einstellungsformular lädt den gespeicherten Inhalt und verwirft offene Änderungen im bisherigen Formular. Rufzeichen werden in Grossbuchstaben gespeichert. Light/Dark, Lautstärke, Mikrofonpegel und externe PTT gelten je Profil. Die ESP32-NVS speichert die Zugangsdaten lokal. Dieses Entwicklungsimage verwendet keine NVS-Verschlüsselung.
 
 ## SVXReflector V2
 
@@ -100,3 +100,21 @@ Unter **Einstellungen → WLAN** steht die lokale IPv4-Adresse des Tab5. Ohne ak
 Die Lautsprechertaste zwischen **Audio OUT** und **Mic IN** schaltet den Ton um. In beiden Bildschirmschoner-Varianten zeigt das Lautsprechersymbol unten rechts den aktuellen Zustand. Ein hellblaues Kreuz bedeutet stumm.
 
 Der Helligkeitsregler umfasst 10 bis 100 %. Die Kennlinie verteilt den mittleren PWM-Bereich über mehr Reglerweg. Die Voreinstellung von 63 % behält ihren PWM-Wert.
+
+## Reflector-Infos und Speichern
+
+**Sysop** und **Beschreibung** sind optionale Angaben je Profil und können im Reflector-Dashboard für andere sichtbar werden. Firmware und Gerätemodell meldet das Tab5 automatisch. Standortdaten werden nicht übertragen.
+
+Nach der V2-Anmeldung sendet die Firmware `NodeInfo` (Typ 111). SvxReflector 24.02 reicht die Felder unter `nodes.<Rufzeichen>` in `/status` weiter:
+
+| Feld | Inhalt |
+|---|---|
+| `sw` | `SAULink Tab5` |
+| `swVer` | Installierte Firmware, beispielsweise `v0.2.6` |
+| `hardware` | `M5Stack Tab5` |
+| `sysop` | Optionaler Sysop |
+| `description` | Optionale Beschreibung |
+
+Das Dashboard kann diese Felder je Teilnehmer auslesen. Aktuelle und überwachte Talkgroups stammen weiterhin aus dem Reflector-Status.
+
+**Speichern** erhält die Verbindung, wenn Profil und Zugangsdaten gleich bleiben und das WLAN verbunden ist. Talkgroup, Monitoring und NodeInfo werden bei Bedarf innerhalb der Sitzung aktualisiert. Ein Profilwechsel oder neue Serverdaten starten die Serververbindung neu. Neue WLAN-Daten oder fehlendes WLAN starten auch die WLAN-Verbindung neu.

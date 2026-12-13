@@ -112,7 +112,7 @@ void toggleMute() {
     M5.Speaker.setVolume(speakerMuted ? 0 : profile.volume);
 }
 
-void connectProfile() {
+void connectProfile(bool restartWifi = true) {
     radioLink.ptt(false);
     audio.transmit(false);
     ui::touchPtt = false;
@@ -124,19 +124,29 @@ void connectProfile() {
     radioLink.configure(profile);
     audio.gain = profile.gain;
     M5.Speaker.setVolume(speakerMuted ? 0 : profile.volume);
-    wifiRequested = profile.ssid.length() != 0;
-    wifiRetry = millis();
+    if (restartWifi) {
+        wifiRequested = profile.ssid.length() != 0;
+        wifiRetry = millis();
+    }
 }
 
 void apply(unsigned index, const Profile& next) {
     if (otaBusy.load()) { ui::message("OTA laeuft"); return; }
-    if (!saveProfile(index, next) || !selectProfile(index)) {
+    const bool switchProfile = index != active;
+    const bool restartWifi = !wifiEnabled || WiFi.status() != WL_CONNECTED ||
+        wifiSettingsChanged(profile, next);
+    const bool restartLink = restartWifi || switchProfile || linkSettingsChanged(profile, next);
+    if (!saveProfile(index, next) || (switchProfile && !selectProfile(index))) {
         ui::message("Profil konnte nicht gespeichert werden.");
         return;
     }
     profile = next;
     active = index;
-    connectProfile();
+    if (restartLink) connectProfile(restartWifi);
+    else {
+        radioLink.refreshProfile(profile);
+        applyAudioTuning();
+    }
     ui::home(profile);
 }
 

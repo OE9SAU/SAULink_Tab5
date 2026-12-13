@@ -1,5 +1,9 @@
 # Versionshistorie
 
+## v0.2.6 · 13. Dezember 2026
+
+Beim Speichern bleibt eine laufende Verbindung erhalten, solange Profil, Server- und WLAN-Daten unverändert sind und WLAN verbunden ist. Talkgroup, Monitoring und Reflector-Infos können während der Sitzung aktualisiert werden. Der Reflector-V2-Client meldet Clientname, Firmware-Version, Gerätemodell sowie den optionalen Sysop und die Beschreibung.
+
 ## v0.2.5 · 11. Dezember 2026
 
 Der Helligkeitsregler verteilt den mittleren PWM-Bereich über mehr Reglerweg. Die WLAN-Spalte zeigt die aktuelle lokale IP-Adresse. Im Dashboard ersetzt eine kompakte Lautsprechertaste die Mute-Texttaste. Der Bildschirmschoner zeigt den Tonstatus mit demselben Symbol unten rechts.

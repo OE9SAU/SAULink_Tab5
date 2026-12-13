@@ -1,4 +1,5 @@
 #include "Link.h"
+#include "Version.h"
 #include <mbedtls/md.h>
 #include <sys/socket.h>
 #include <algorithm>
@@ -57,6 +58,51 @@ void Link::configure(const Profile& profile) {
     if (!parseMonitors(settings.monitors.c_str(), monitored)) monitored.clear();
     heard.clear();
     retry = millis();
+}
+
+void Link::sendNodeInfo() {
+    std::string info = "{\"sw\":\"SAULink Tab5\",\"swVer\":\"";
+    info += FirmwareVersion;
+    info += "\",\"hardware\":\"M5Stack Tab5\"";
+    const auto append = [&](const char* key, const String& value) {
+        if (!value.length()) return;
+        info += ",\"";
+        info += key;
+        info += "\":\"";
+        for (const unsigned char ch : std::string(value.c_str())) {
+            if (ch == '"' || ch == '\\') info += '\\';
+            if (ch < 32) {
+                constexpr char hex[] = "0123456789abcdef";
+                info += "\\u00";
+                info += hex[ch >> 4];
+                info += hex[ch & 15];
+            } else {
+                info += static_cast<char>(ch);
+            }
+        }
+        info += '"';
+    };
+    append("sysop", settings.sysop);
+    append("description", settings.description);
+    info += '}';
+    Bytes payload;
+    wire::string(payload, info);
+    tx(111, payload);
+}
+
+void Link::refreshProfile(const Profile& profile) {
+    const bool nodeChanged = settings.sysop != profile.sysop ||
+        settings.description != profile.description;
+    const bool groupsChanged = settings.tg != profile.tg || settings.monitors != profile.monitors;
+    settings.sysop = profile.sysop;
+    settings.description = profile.description;
+    if (nodeChanged && !settings.remote && (ready() || state == State::Udp))
+        sendNodeInfo();
+    if (groupsChanged) {
+        settings.monitors = profile.monitors;
+        if (!parseMonitors(settings.monitors.c_str(), monitored)) monitored.clear();
+        talkgroup(profile.tg);
+    }
 }
 
 void Link::suspend() {
@@ -208,9 +254,7 @@ void Link::reflect(uint32_t type, Reader& data) {
         if (!udp.begin(0)) { disconnect("UDP konnte nicht starten"); return; }
         state = State::Udp;
         setStatus("UDP-Anmeldung");
-        Bytes json;
-        wire::string(json, "{}");
-        tx(111, json);
+        sendNodeInfo();
         talkgroup(settings.tg);
         if (state != State::Down) datagram(1);
         return;

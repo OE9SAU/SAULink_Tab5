@@ -41,3 +41,11 @@ ESP32-P4-Build mit Arduino-ESP32 3.3.2 erfolgreich. Die App passt in den vorhand
 Der LVGL-Desktop-Test prüfte die WLAN-Adressanzeige bei Verbindungswechsel, die Lautsprechersymbole und den Helligkeitsregler. Die Kennlinie wurde auf streng monotonen Verlauf und ihre Eckwerte geprüft. Die Protokolltests gegen SVXReflector V2 und RemoteTrx 2.8 liefen erfolgreich.
 
 Die Geräteprüfung von Bildschirmschoner, Touch, NVS und OTA ist offen.
+
+## v0.2.6
+
+ESP32-P4-Build mit Arduino-ESP32 3.3.2 erfolgreich. Die App passt in den vorhandenen OTA-Slot. Partitionstabelle und App-Offset wurden gegen v0.2.5 geprüft.
+
+Der LVGL-Desktop-Test und die Protokolltests gegen SVXReflector V2 und RemoteTrx 2.8 liefen erfolgreich. Ein HTTP-Test gegen SvxReflector 24.02 bestätigte die NodeInfo-Felder in /status und die Aktualisierung der Beschreibung bei laufender Sitzung.
+
+Die Geräteprüfung von Bildschirmschoner, Touch, NVS und OTA ist offen.

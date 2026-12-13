@@ -20,7 +20,7 @@ unsigned page = 0;
 namespace {
 enum { Home, Settings, Dtmf, Update, AudioMenu };
 constexpr int DashboardOffset = 26;
-enum Field { Ssid, Password, Host, Port, Call, Key, Group, Monitor, Https, Sha, FieldCount };
+enum Field { Ssid, Password, Host, Port, Call, Key, Group, Monitor, Sysop, Description, Https, Sha, FieldCount };
 lv_obj_t* root;
 lv_obj_t* keyboard;
 lv_obj_t* fields[FieldCount];
@@ -242,12 +242,15 @@ void save(lv_event_t*) {
     draft.call.toUpperCase();
     draft.key = value(Key);
     draft.monitors = value(Monitor);
+    draft.sysop = value(Sysop);
+    draft.description = value(Description);
     draft.port = port;
     draft.tg = group;
     draft.remote = lv_dropdown_get_selected(mode) == 1;
     draft.dark = lv_dropdown_get_selected(theme) == 0;
     if (draft.ssid.length() > 32 || draft.password.length() > 64 || draft.host.length() > 253 ||
-        draft.call.length() > 32 || draft.key.length() > 128 || draft.monitors.length() > 352) {
+        draft.call.length() > 32 || draft.key.length() > 128 || draft.monitors.length() > 352 ||
+        draft.sysop.length() > MaxSysopBytes || draft.description.length() > MaxDescriptionBytes) {
         message("Ein Feld ist in UTF-8 zu lang.");
         return;
     }
@@ -317,8 +320,12 @@ void settings(unsigned index) {
     label(root, "Lokale IP-Adresse", middle, 320, muted(), font);
     wifiStatus = label(root, "", middle, 352, fg(), font);
     refreshWifiAddress();
+    label(root, "Optionale Reflector-Infos", middle, 391, fg(), font);
+    field(Sysop, "Sysop", draft.sysop.c_str(), middle, 425, MaxSysopBytes, false, false, width);
+    field(Description, "Beschreibung", draft.description.c_str(), middle, 508,
+          MaxDescriptionBytes, false, false, width);
     for (auto* entry : {fields[Host], fields[Port], fields[Call], fields[Key],
-                        fields[Group], fields[Monitor], fields[Ssid], fields[Password]}) {
+                        fields[Group], fields[Monitor], fields[Ssid], fields[Password], fields[Sysop], fields[Description]}) {
         lv_obj_set_style_bg_color(entry, lv_color_hex(paletteDark ? 0x24374B : 0xEAF1F8), 0);
     }
 
@@ -366,7 +373,7 @@ void settings(unsigned index) {
         }
         lv_label_set_text_fmt(caption, "Helligkeit %u%%", unsigned(value));
     }, LV_EVENT_ALL, brightnessCaption);
-    auto* saveButton = button("Speichern und verbinden", 455, 625, 370, 52, save);
+    auto* saveButton = button("Speichern", 455, 625, 370, 52, save);
     textStyle(lv_obj_get_child(saveButton, 0), InkWhite, font);
 }
 void openAudioMenu(lv_event_t*) {

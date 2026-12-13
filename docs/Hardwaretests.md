@@ -32,3 +32,10 @@ Alle folgenden Prüfungen sind **offen**. Das Buildziel ist für den ESP32-P4 ve
 - Die sichtbaren Helligkeitsunterschiede bei 10, 25, 40, 63, 80, 90 und 100 % am Panel prüfen und die Ergebnisse festhalten. Die neue Kennlinie basiert auf der Treiberlogik und dem Bedienfeedback.
 - Bei offener Einstellungsseite WLAN trennen und wieder verbinden. Die Anzeige soll die lokale IPv4-Adresse beziehungsweise „Nicht verbunden“ zeigen.
 - Ton über die Symboltaste umschalten. Beide Schoner-Varianten sollen den aktuellen Tonstatus unten rechts zeigen.
+
+## Einstellungen und NodeInfo ab v0.2.6
+
+- Während eines Empfangs Anzeigeeinstellungen speichern und kontrollieren, dass WLAN und Reflector verbunden bleiben.
+- WLAN trennen, dann speichern. Danach Profilwechsel sowie Änderungen an Server und Zugangsdaten separat prüfen.
+- Sysop und Beschreibung mit Umlauten und Satzzeichen setzen, speichern, im Reflector-Status prüfen und nach Neustart erneut kontrollieren.
+- Die Darstellung im lokalen Reflector-Dashboard anhand der Felder aus `/status` prüfen.
