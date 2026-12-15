@@ -53,3 +53,4 @@ Im Build werden die exakt referenzierten Upstream-Quellen bezogen. Ihre jeweilig
 ![SAULink Tab5](docs/images/TAB5_1.png)
 
 ![SAULink Tab5](docs/images/TAB5_2.png)
+*Mit einem 3D gedruckten Ständer passt es in jeden Shack oder auf den Küchentisch.:-)
