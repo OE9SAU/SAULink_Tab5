@@ -50,7 +50,6 @@ Die Firmware verwendet das originale SVXReflector-Protokoll **2.0**. Die zweite 
 
 Im Build werden die exakt referenzierten Upstream-Quellen bezogen. Ihre jeweiligen Lizenztexte liegen in den Downstream-Checkouts. SVXLink wird für den Protokollvergleich und die Host-Tests separat ausgeführt.
 
-Mit einem 3D gedruckten Ständer passt es in jeden Shack oder auf den Küchentisch.:-)
 ![SAULink Tab5](docs/images/TAB5_1.png)
 
 ![SAULink Tab5](docs/images/TAB5_2.png)
