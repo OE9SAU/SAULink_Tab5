@@ -2,9 +2,11 @@
 
 Benötigt werden ein **M5Stack Tab5 mit 16 MiB Flash**, ein USB-C-Datenkabel, Python 3 und PowerShell. Der Erstflash mit dem zusammengeführten Image überschreibt die bisherige ESP32-P4-Firmware samt Partitionstabelle, OTA-Metadaten und NVS. Vorhandene Einstellungen und Dateien sichern. Der ESP32-C6-WLAN-Koprozessor behält seine Firmware.
 
-## Flashmenü im Windows-Paket
+Bei installiertem SAULink ist **OTA → GitHub-Versionen → v0.2.8** der reguläre Updateweg. Für die USB-Installation gibt es die BIN-Dateien im Release und das Flashmenü im getaggten Quellarchiv. [GitHub-Release v0.2.8](https://github.com/OE9SAU/SAULink_Tab5/releases/tag/SAULink_Tab5_v0.2.8)
 
-Das ZIP vollständig entpacken und PowerShell im entpackten Verzeichnis öffnen. Den seriellen Monitor schließen und Esptool installieren, falls es noch fehlt.
+## Flashmenü
+
+Das GitHub-Quellarchiv entpacken und PowerShell in dessen Ordner `release` öffnen. Das Skript und die BIN-Dateien müssen im selben Ordner liegen. Den seriellen Monitor schließen und Esptool installieren, falls es noch fehlt.
 
 ```powershell
 py -m pip install esptool==5.1.0
@@ -17,7 +19,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\SAULink-Flash.ps1
 
 ## 1. Esptool installieren und Dateien prüfen
 
-PowerShell im entpackten Release-Verzeichnis öffnen.
+PowerShell im Ordner mit der BIN und `SHA256SUMS.txt` öffnen.
 
 ```powershell
 py -m pip install esptool==5.1.0

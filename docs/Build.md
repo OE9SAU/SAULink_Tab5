@@ -19,7 +19,7 @@ M5GFX enthält Tab5-Pfade für ILI9881C, ST7121 und ST7123. M5Unified konfigurie
 
 ## Reproduzierbarer Build unter Linux oder WSL
 
-Git, Bash, Python 3 und Arduino CLI 1.3.1 installieren. Der Projektpfad und der Abhängigkeitspfad sollen wegen der Arduino-Compilerparameter keine Leerzeichen enthalten.
+Git, Bash, Python 3 und Arduino CLI 1.3.1 installieren. Für den veröffentlichten Stand den Quellcode von Tag `SAULink_Tab5_v0.2.8` verwenden. Der Projektpfad und der Abhängigkeitspfad sollen wegen der Arduino-Compilerparameter keine Leerzeichen enthalten.
 
 ```bash
 arduino-cli core update-index --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
@@ -27,7 +27,7 @@ arduino-cli core install esp32:esp32@3.3.2 --additional-urls https://espressif.g
 bash tools/build.sh --jobs 3
 ```
 
-Buildziel ist `esp32:esp32:m5stack_tab5:USBMode=hwcdc,CDCOnBoot=cdc`. Das Skript prüft die ausgecheckten Bibliotheks-Commits und leitet die Arduino-Opus-Bibliothek aus den offiziellen Quellenlisten ab. Es verwendet standardmässig `.deps/` für die Bibliotheken und `build/` für Binärdateien. Mit `ARDUINO_CLI`, `SAULINK_DEPS` und `SAULINK_BUILD` können diese Pfade überschrieben werden. Zeitstempel der Toolchain können Build-Hashes beeinflussen.
+Im entpackten Quellordner ausführen. Buildziel ist `esp32:esp32:m5stack_tab5:USBMode=hwcdc,CDCOnBoot=cdc`. Das Skript prüft die ausgecheckten Bibliotheks-Commits und leitet die Arduino-Opus-Bibliothek aus den offiziellen Quellenlisten ab. Es verwendet standardmässig `.deps/` für die Bibliotheken und `build/` für Binärdateien. Mit `ARDUINO_CLI`, `SAULINK_DEPS` und `SAULINK_BUILD` können diese Pfade überschrieben werden. Zeitstempel der Toolchain können Build-Hashes beeinflussen.
 
 `build/SAULink.ino.merged.bin` ist das vollständige Flash-Image. `build/SAULink.ino.bin` ist das OTA-App-Image. `build/partitions.csv` und das generierte ELF dienen zur Diagnose.
 
@@ -46,3 +46,5 @@ bash tests/run-host.sh
 ```
 
 Der Host-Test prüft Reflector-Anmeldung, UDP-Registrierung, Monitoring, TG-Wechsel, Opus-Weiterleitung, Last Heard, Flush und Client-Liste. RemoteTrx wird mittels UDP-PCM-Geräten ohne Funkgerät in beiden Audio-Richtungen geprüft. Die Tests prüfen getrennt von der Zielplattform und benutzen keine M5-Hardware.
+
+Der ESP32-P4-Build von v0.2.8 meldet 2.226.010 Bytes Programmspeicher und 69.600 Bytes statische globale Daten. Die App passt in den OTA-Slot mit 6.553.600 Bytes. Der [Prüfbericht](Pruefbericht.md) dokumentiert die Abnahmegrenzen.

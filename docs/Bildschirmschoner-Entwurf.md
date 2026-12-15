@@ -1,17 +1,17 @@
 # Bildschirmschoner für SAULink Tab5
 
-Die Entwürfe zeigen die geplante Oberfläche für das Tab5 mit 1280 × 720 Pixeln.
+Die Wartezeit und den Modus unter **Einstellungen → Tab-Einstellungen → Bildschirmschoner** einstellen. **AUS** deaktiviert den Schoner. **EIN mit Logo/UHR** zeigt das SVXLink-Austria-Logo oberhalb der großen Uhr. **EIN mit UHR** zeigt Uhrzeit, Datum und Status mittig. Ein Tipp kehrt zum Dashboard zurück.
 
-In der rechten Spalte „Tab-Einstellungen“ stehen die Display-Optionen und das Dropdown „Bildschirmschoner“. Direkt darunter ist die Wartezeit separat einstellbar. Der Eintrag „Externe PTT“ ist im Entwurf ausgeblendet.
+Beim Reflector-Empfang zeigt die Statuszeile **RX** oder **MONITOR RX** mit Rufzeichen und TG. Das Lautsprechersymbol unten rechts zeigt den Tonstatus. [Konfigurationsanleitung](Konfiguration.md)
+
+![Monitor-Empfang und Stummschaltung im Bildschirmschoner](images/screensaver-monitor-v0.2.5.png)
+
+## Frühere Entwürfe
+
+Die Bilder dokumentieren den ursprünglichen Vorschlag für die Einstellungen und beide Schoner-Varianten.
 
 ![Dreispaltige Einstellungen mit Dropdown](images/settings-screensaver-preview.png)
 
-Das Dropdown bietet drei Varianten:
-
-- **AUS** deaktiviert den Bildschirmschoner.
-- **EIN mit Logo/UHR** zeigt das SVXLink-Austria-Logo sowie Uhrzeit, Datum und Verbindungsstatus. Uhrzeit und Datum sind gleich groß. Das Logo richtet sich nach der Auswahl im Dropdown.
-- **EIN mit UHR** zeigt eine große Uhr über Datum und Verbindungsstatus.
-
 | EIN mit Logo/UHR | EIN mit UHR |
 | --- | --- |
-| ![Bildschirmschoner mit Logo](images/screensaver-logo-preview.png) | ![Bildschirmschoner mit großer Uhr](images/screensaver-clock-preview.png) |
+| ![Früher Entwurf mit Logo](images/screensaver-logo-preview.png) | ![Früher Entwurf mit großer Uhr](images/screensaver-clock-preview.png) |

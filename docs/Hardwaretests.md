@@ -1,6 +1,17 @@
-# Ausstehende Hardwaretests
+# Hardwaretests für SAULink Tab5
 
-Alle folgenden Prüfungen sind **offen**. Das Buildziel ist für den ESP32-P4 verifiziert, im Buildsystem war kein Tab5 per USB angeschlossen. Hosttests prüfen das Funkprotokoll ohne Display, Touch, Akku oder Audioelektronik.
+## Am Gerät bestätigt
+
+- **Einstellungen und Profilwechsel:** Normale Einstellungen lassen die Verbindung bestehen. Ein Profilwechsel baut die Verbindung wie vorgesehen neu auf.
+- **Reflector V2:** Die Übertragung und Anzeige der NodeInfo-Daten wurde geprüft. `swVer` wird seit v0.2.7 ohne führendes `v` übertragen.
+
+## Offener Test mit eingesetztem Akku
+
+v0.2.8 zeigt bei erkannt fehlendem Akku ein volles Batteriesymbol mit **USB**. Mit eingesetztem Akku im reinen Akkubetrieb und beim Laden über USB prüfen, ob Batteriesymbol und Prozentwert stabil erscheinen. Auch mit voll geladenem Akku prüfen. Nach erkannter Akku-Abwesenheit braucht die Firmware rund eine Minute plausibler Messwerte, bevor die Prozentanzeige zurückkehrt.
+
+## Weitere Prüfpunkte für die Geräteabnahme
+
+Die folgenden Punkte bilden den erweiterten Abnahmeplan. Das ESP32-P4-Buildsystem und die Hosttests decken Display, Touch, Akku und analoge Audioelektronik am Gerät nur teilweise ab.
 
 | Test | Durchführung und Abnahme |
 |---|---|
@@ -11,8 +22,7 @@ Alle folgenden Prüfungen sind **offen**. Das Buildziel ist für den ESP32-P4 ve
 | RemoteTrx 2.8 | Mit realem NetUplink und OPUS RX/TX in beide Richtungen abhören. Touch-PTT, DTMF, TX-Nachlauf und Verhalten bei Verbindungsabbruch messen. |
 | Audio | Internes Mikrofon, Lautsprecher, Wiedergabe unter WLAN-Verlust, Umschalten von RX auf TX sowie Pegelregler prüfen. Sprachqualität, Clipping, Aussetzer und Ende-zu-Ende-Latenz dokumentieren. |
 | PTT | Touch loslassen, Taste verlassen, Seitenwechsel, 60-s-Limit und mechanisch prellenden Grove-Taster prüfen. Mit gehaltenem Taster WLAN und Server aus- und einschalten. |
-| Akku | Messung im Akku- und USB-Betrieb, Anzeige leer/voll, Laden und Verhalten nach Standby prüfen. |
-| OTA | Von v0.1.9 auf v0.2.0 aktualisieren, danach GitHub-Versionsauswahl, Rücksprung auf v0.1.9 und erneutes Upgrade prüfen. Profilpersistenz kontrollieren. Downloadfortschritt, abgeschaltete Hintergrundbeleuchtung beim Schreiben und Übergang beim Neustart auf beiden Displayrevisionen prüfen. Falsche Prüfsumme, fehlendes NTP, Zertifikatsfehler und Stromverlust beim Download prüfen. Neuen Bootfehler provozieren und Rollback der unveränderten Altpartition verifizieren. |
+| OTA | Von v0.2.7 auf v0.2.8 aktualisieren und bei Bedarf Rücksprung und erneutes Upgrade prüfen. Profilpersistenz kontrollieren. Downloadfortschritt, abgeschaltete Hintergrundbeleuchtung beim Schreiben und Übergang beim Neustart auf beiden Displayrevisionen prüfen. Falsche Prüfsumme, fehlendes NTP, Zertifikatsfehler und Stromverlust beim Download prüfen. Neuen Bootfehler provozieren und Rollback der unveränderten Altpartition verifizieren. |
 | Dauerbetrieb | 8 Stunden Empfangsbereitschaft und ca. 100 PTT-Wechsel. Heap/Stack, Jitter, Lautsprecher, Last Heard und Reconnect beobachten. |
 
 ## Bildschirmschoner ab v0.2.3
@@ -32,17 +42,3 @@ Alle folgenden Prüfungen sind **offen**. Das Buildziel ist für den ESP32-P4 ve
 - Die sichtbaren Helligkeitsunterschiede bei 10, 25, 40, 63, 80, 90 und 100 % am Panel prüfen und die Ergebnisse festhalten. Die neue Kennlinie basiert auf der Treiberlogik und dem Bedienfeedback.
 - Bei offener Einstellungsseite WLAN trennen und wieder verbinden. Die Anzeige soll die lokale IPv4-Adresse beziehungsweise „Nicht verbunden“ zeigen.
 - Ton über die Symboltaste umschalten. Beide Schoner-Varianten sollen den aktuellen Tonstatus unten rechts zeigen.
-
-## Einstellungen und NodeInfo ab v0.2.6
-
-- Während eines Empfangs Anzeigeeinstellungen speichern und kontrollieren, dass WLAN und Reflector verbunden bleiben.
-- WLAN trennen, dann speichern. Danach Profilwechsel sowie Änderungen an Server und Zugangsdaten separat prüfen.
-- Sysop und Beschreibung mit Umlauten und Satzzeichen setzen, speichern, im Reflector-Status prüfen und nach Neustart erneut kontrollieren.
-- Die Darstellung im lokalen Reflector-Dashboard anhand der Felder aus `/status` prüfen.
-
-## USB- und Akkuanzeige
-
-- Tab5 ohne Akku am USB-Netzteil starten. Wenn die Akkuschiene unter 6 V fällt oder zwischen aufeinanderfolgenden Messungen um mehr als 1 V springt, soll **USB** statt wechselnder Prozentwerte erscheinen.
-- Einen eingesetzten 2S-Akku beim Laden, voll geladen und ohne USB-Kabel prüfen. Ein plausibler Akkustand soll als Symbol und Prozentwert angezeigt werden.
-- Nach erkannter Akku-Abwesenheit einen Akku einsetzen. Die Prozentanzeige soll nach etwa einer Minute plausibler Messungen wieder erscheinen.
-- Das lokale Reflector-Dashboard mit einem verbundenen Tab5 gegen `/status` prüfen. `swVer` enthält die Firmware-Version als Zahlentext ohne führendes `v`.

@@ -1,6 +1,23 @@
-# Prüfbericht · SAULink Tab5 v0.1.5
+# Prüfbericht · SAULink Tab5
 
-Stand 9. Dezember 2026.
+## Aktueller Stand v0.2.8
+
+| Prüfung | Ergebnis |
+|---|---|
+| ESP32-P4-Build | Bestanden mit Arduino-ESP32 3.3.2. Programmspeicher 2.226.010 von 6.553.600 Bytes, statische globale Daten 69.600 Bytes. |
+| App und Erstinstallationsimage | App-Offset `0x10000`, 16-MiB-Gesamtimage und unveränderte Partitionstabelle gegen v0.2.7 geprüft. Beide veröffentlichten Downloads stimmen mit ihren SHA-256-Einträgen überein. |
+| OTA-Auswahl | Release-Tag `SAULink_Tab5_v0.2.8`, Versionsvergleich mit v0.2.7 sowie der SHA-256-Eintrag der App wurden geprüft. |
+| Desktop-Oberfläche | Anzeige des vollen Batteriesymbols mit USB-Text geprüft. |
+| Tab5 und Reflector | Speichern bei laufender Verbindung, Profilwechsel und Reflector-V2-NodeInfo am Gerät bestätigt. |
+| Offener Akkutest | Batteriesymbol und Prozentwert mit eingesetztem Akku im Akkubetrieb und beim Laden prüfen. |
+
+Der [Geräteabnahmeplan](Hardwaretests.md) enthält die Einzelprüfungen.
+
+## Frühere Prüfstände
+
+Die folgenden Abschnitte dokumentieren die Ergebnisse zum jeweiligen Entwicklungsstand.
+
+### v0.1.5 · 9. Dezember 2026
 
 | Prüfung | Ergebnis |
 |---|---|
@@ -18,7 +35,7 @@ Die POSIX-Testadapter führen den produktiven Protokollcode aus. Die Gegenstelle
 
 Die Laufzeitprüfung auf dem Tab5, insbesondere für DSI/Touch, I²S-Audio, ESP-Hosted-WLAN, Akku und OTA-Rollback, ist offen. Das Image wurde in dieser Umgebung ohne angeschlossenes Tab5 für den Windows-Flash vorbereitet. Siehe [Hardwaretests](Hardwaretests.md).
 
-## v0.2.3
+### v0.2.3
 
 ESP32-P4-Build mit Arduino-ESP32 3.3.2 erfolgreich. Die App passt in den vorhandenen OTA-Slot. Partitionstabelle und App-Offset wurden gegen v0.2.2 geprüft.
 
@@ -26,7 +43,7 @@ Der LVGL-Desktop-Test prüfte das Dropdown, alle drei Varianten, die Wartezeit, 
 
 Die Geräteprüfung von Bildschirmschoner, Touch, NVS und OTA ist offen.
 
-## v0.2.4
+### v0.2.4
 
 ESP32-P4-Build mit Arduino-ESP32 3.3.2 erfolgreich. Die App passt in den vorhandenen OTA-Slot. Partitionstabelle und App-Offset wurden gegen v0.2.3 geprüft.
 
@@ -34,7 +51,7 @@ Der LVGL-Desktop-Test prüfte die Drehungsauswahl, den Helligkeitsregler, die gr
 
 Die Geräteprüfung von Bildschirmschoner, Touch, NVS und OTA ist offen.
 
-## v0.2.5
+### v0.2.5
 
 ESP32-P4-Build mit Arduino-ESP32 3.3.2 erfolgreich. Die App passt in den vorhandenen OTA-Slot. Partitionstabelle und App-Offset wurden gegen v0.2.4 geprüft.
 
@@ -42,7 +59,7 @@ Der LVGL-Desktop-Test prüfte die WLAN-Adressanzeige bei Verbindungswechsel, die
 
 Die Geräteprüfung von Bildschirmschoner, Touch, NVS und OTA ist offen.
 
-## v0.2.6
+### v0.2.6
 
 ESP32-P4-Build mit Arduino-ESP32 3.3.2 erfolgreich. Die App passt in den vorhandenen OTA-Slot. Partitionstabelle und App-Offset wurden gegen v0.2.5 geprüft.
 
@@ -50,18 +67,10 @@ Der LVGL-Desktop-Test und die Protokolltests gegen SVXReflector V2 und RemoteTrx
 
 Die Geräteprüfung von Bildschirmschoner, Touch, NVS und OTA ist offen.
 
-## v0.2.7
+### v0.2.7
 
 ESP32-P4-Build mit Arduino-ESP32 3.3.2 erfolgreich. Die App passt in den vorhandenen OTA-Slot. Partitionstabelle und App-Offset wurden gegen v0.2.6 geprüft.
 
 Der LVGL-Desktop-Test und die Protokolltests gegen SVXReflector V2 und RemoteTrx 2.8 liefen erfolgreich. Der HTTP-Test bestätigte swVer ohne führendes v. Simulierte Akku-Messreihen deckten stabile Spannung, Spannungssprünge und die Wiedererkennung eines Akkus ab.
-
-Die Prüfung der Akkuanzeige am Tab5 und der Darstellung im lokalen Reflector-Dashboard ist offen.
-
-## v0.2.8
-
-ESP32-P4-Build mit Arduino-ESP32 3.3.2 erfolgreich. Die App passt in den vorhandenen OTA-Slot. Partitionstabelle und App-Offset wurden gegen v0.2.7 geprüft.
-
-Der LVGL-Desktop-Test bestätigte die USB-Anzeige mit vollem Batteriesymbol.
 
 Die Prüfung der Akkuanzeige am Tab5 und der Darstellung im lokalen Reflector-Dashboard ist offen.

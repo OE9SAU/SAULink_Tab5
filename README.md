@@ -2,26 +2,28 @@
 
 SVXLink Austria Entwicklungs-Firmware für M5Stack Tab5 (ESP32-P4, 16 MiB Flash, 32 MiB PSRAM, 1280 × 720). Zielversion v1.0.0 folgt nach dem Geräte- und Abnahmetest.
 
-Nach einer Anmeldung am Reflektor kann dieses Tab als RX/TX Device verwendet werden.
+Das Tab5 empfängt und sendet Sprache über einen SVXReflector V2 oder einen SVXLink-NetUplink mit RemoteTrx 2.8. Die Firmware verwendet das integrierte Mikrofon und den Lautsprecher, LVGL für Anzeige und Touch sowie Opus mit 16 kHz Mono. Der ESP32-C6 übernimmt das 2,4-GHz-WLAN.
 
 ![SAULink Tab5 v0.2.5](docs/images/dashboard-v0.2.5.png)
 
 ![Dreispaltige Einstellungen in v0.2.6](docs/images/settings-v0.2.6.png)
 
-*Dashboard und Einstellungen im Dunkelmodus (1280 × 720, Beispieldaten).*
+*Dashboard aus v0.2.5 und Einstellungen aus v0.2.6 im Dunkelmodus (1280 × 720, Beispieldaten).*
 
 ![Empfang einer überwachten Talkgroup im Bildschirmschoner](docs/images/screensaver-monitor-v0.2.5.png)
 
 ## Installation
 
-Das Firmwarepaket liegt im Ordner [release](release/).
+Bei installiertem SAULink **OTA → GitHub-Versionen → v0.2.8 → Version prüfen → Update starten** wählen. Das OTA-Update erhält die gespeicherten Einstellungen und lädt die SHA-256-Prüfsumme automatisch. Für die Erstinstallation und den manuellen Download stehen die BIN-Dateien im GitHub-Release bereit. [SAULink Tab5 v0.2.8](https://github.com/OE9SAU/SAULink_Tab5/releases/tag/SAULink_Tab5_v0.2.8)
+
+Der Ordner [release](release/) enthält außerdem das Windows-Flashmenü.
 
 | Datei | Einsatz |
 |---|---|
 | `SAULink-Tab5-v0.2.8-merged.bin` | Erstinstallation ab `0x0000`. Überschreibt vorhandene Einstellungen. |
 | `SAULink-Tab5-v0.2.8-app.bin` | App-Update ab `0x10000` bei vorhandenem SAULink-Layout mit aktivem `app0`. Erhält gespeicherte Profile. |
 | `SAULink-Flash.ps1` | Windows-Menü für Erstinstallation und Update. |
-| `SHA256SUMS.txt` | Prüfsummen beider Firmwaredateien. |
+| `SHA256SUMS.txt` | SHA-256-Prüfsummen der veröffentlichten Firmwaredateien. |
 
 ## Dokumentation
 
@@ -32,9 +34,12 @@ Das Firmwarepaket liegt im Ordner [release](release/).
 | [Build und Technik](docs/Build.md) | Toolchain, Versionen, Protokollquellen und Host-Tests |
 | [Prüfbericht](docs/Pruefbericht.md) | Build- und Softwaretest-Ergebnisse |
 | [Hardwaretests](docs/Hardwaretests.md) | Ausstehender Geräte- und Abnahmeplan |
-| [Versionshistorie](CHANGELOG.md) | Entwicklungsstand und Zielversion |
+| [Versionshistorie](CHANGELOG.md) | Änderungen je Version |
+| [Dashboard in WSL2](docs/WSL-Dashboard.md) | LVGL-Oberfläche mit Beispieldaten |
+| [WLAN-Test am Tab5](docs/WLAN-Test.md) | Verbindungsprüfung und serielles Log |
+| [Bildschirmschoner](docs/Bildschirmschoner-Entwurf.md) | Aktuelles Verhalten und frühere Entwürfe |
 
-Die Firmware verwendet das originale SVXReflector-Protokoll **2.0**. Die zweite Betriebsart ist ein **RemoteTrx-2.8-Netzwerkclient -noch in Arbeit** für einen SVXLink-NetUplink. Er kann dessen Empfänger abhören und dessen Sender steuern.
+Reflector V2 einschließlich NodeInfo wurde am Tab5 geprüft. Ebenfalls geprüft sind das Speichern normaler Einstellungen bei laufender Verbindung und deren Neuaufbau beim Profilwechsel. Der gezielte Test der Akkuanzeige mit eingesetztem Akku steht aus. [Hardwaretests](docs/Hardwaretests.md)
 
 ## Quellcode
 

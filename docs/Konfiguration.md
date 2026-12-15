@@ -12,7 +12,7 @@ Mit **Speichern** wird das Profil aktiv. Ein Wechsel der Profilnummer im Einstel
 - Rufzeichen und den zugehörigen **AUTH_KEY** setzen. Der Server muss V2.0 zulassen und `OPUS` als Codec anbieten.
 - **Talkgroup** steht anfangs auf **2329**. Monitoring nimmt eine kommaseparierte Liste von bis zu 32 TG-Nummern auf.
 - Am Startbildschirm wechselt **Waehlen** die Talkgroup und speichert sie im Profil.
-- Ist die gewählte Talkgroup ruhig, hört das Tab5 bei Aktivität automatisch auf einer überwachten TG mit. Die Anzeige nennt **Monitor RX** und deren TG-Nummer. PTT unterbricht das Mithören und baut die Verbindung auf der eingestellten TG neu auf. PTT dabei bis zur Anzeige SENDEN gedrückt halten. DTMF bleibt im Mithörbetrieb gesperrt. Nach Ende der Monitor-Aktivität kehrt das Gerät zur gewählten Talkgroup zurück, sofern keine weitere überwachte TG aktiv ist. Aktivität auf der gewählten Talkgroup hat Vorrang.
+- Ist die gewählte Talkgroup ruhig, hört das Tab5 bei Aktivität automatisch auf einer überwachten TG mit. Die Anzeige nennt **Monitor RX** und deren TG-Nummer. PTT unterbricht das Mithören und wechselt zur eingestellten TG innerhalb der Reflector-Verbindung. PTT dabei bis zur Anzeige SENDEN gedrückt halten. DTMF bleibt im Mithörbetrieb gesperrt. Nach Ende der Monitor-Aktivität kehrt das Gerät zur gewählten Talkgroup zurück, sofern keine weitere überwachte TG aktiv ist. Aktivität auf der gewählten Talkgroup hat Vorrang.
 - **Audio OUT** und **Mic IN** zeigen jeweils 0 bis 100 Prozent. Audio OUT 100 % entspricht dem M5Unified-Treiberwert 255. Die Firmware verwendet 37,5 dB analogen ES7210-Gain, bis zu +6 dB digitalen Mikrofon-Boost und bis zu +12 dB digitalen Wiedergabeboost. Bei hohen Spitzen fällt die Anhebung geringer aus.
 
 Minimales Beispiel für einen eigenen SVXReflector 24.02. Platzhalter an beiden Enden durch die vereinbarten Werte ersetzen.
@@ -31,11 +31,11 @@ Tab5=EIGENEN_AUTH_KEY_EINTRAGEN
 
 ## Stummschaltung und Uhrzeit
 
-**Mute** schaltet den Lautsprecher stumm. **Ton einschalten** stellt den gewählten Audio-OUT-Pegel wieder her. PTT und Mikrofon bleiben verfügbar. Nach einem Neustart ist Mute aus.
+Die Lautsprechertaste zwischen **Audio OUT** und **Mic IN** schaltet stumm und stellt beim erneuten Tippen den gewählten Audio-OUT-Pegel wieder her. PTT und Mikrofon bleiben verfügbar. Nach einem Neustart ist Mute aus.
 
 **Last Heard** zeigt neben dem Rufzeichen die lokale Uhrzeit beim Empfang des Talker-Start-Ereignisses. Nach WLAN-Verbindung synchronisiert NTP die Uhr. Die Anzeige verwendet MEZ/MESZ mit automatischer Sommerzeit. Einträge vor der Synchronisierung behalten `--:--:--`.
 
-## SVXLink RemoteTrx (in ARBEIT !!)
+## SVXLink RemoteTrx 2.8
 
 **RemoteTrx 2.8** wählen. Adresse, TCP-Port des **NetUplink** und dessen AUTH_KEY eintragen. Beim üblichen NetUplink-Beispiel ist der TCP-Port **5210**. Der Tab5 übernimmt die Client-Rolle und ersetzt die davon belegte SVXLink-NetRx/NetTx-Verbindung. Ein NetUplink aus SVXLink 24.02 erlaubt jeweils einen Client. Opus muss im RemoteTrx-Build verfügbar sein. Die Konfiguration des Uplinks und seiner RX-/TX-Kanäle liegt auf der Serverseite.
 
@@ -54,9 +54,9 @@ Unter **Einstellungen → Tab-Einstellungen** wählst du die Display-Drehung **0
 
 ## OTA direkt von GitHub
 
-Ab v0.1.4 im Dashboard **OTA → GitHub-Update installieren** wählen. Das Tab5 prüft das neueste veröffentlichte Release von `OE9SAU/SAULink_Tab5`. Der Download startet nur bei einer höheren Versionsnummer. WLAN und eine per NTP synchronisierte Uhr sind erforderlich. Die Firmware prüft TLS, SHA-256 und das ESP32-P4-App-Image. Bei Erfolg schreibt sie in den inaktiven App-Slot und startet neu. Die NVS-Profile bleiben erhalten.
+Im Dashboard **OTA → GitHub-Versionen** öffnen. Die Auswahl zeigt veröffentlichte reguläre Releases von `OE9SAU/SAULink_Tab5`. Für v0.2.8 die Version auswählen, **Version prüfen** und dann **Update starten** antippen. WLAN und eine per NTP synchronisierte Uhr sind erforderlich. Die Firmware prüft TLS, SHA-256 und das ESP32-P4-App-Image. Bei Erfolg schreibt sie in den inaktiven App-Slot und startet neu. Die NVS-Profile bleiben erhalten.
 
-Die manuelle Installation per direkter HTTPS-URL und SHA-256 bleibt im selben Menü verfügbar. Sie benötigt eine passende App-BIN mit `Content-Length`.
+Für **Manuell installieren** die direkte HTTPS-URL der App-BIN und deren SHA-256 eintragen. Bei der offiziellen SAULink-URL mit Release-Tag und Standarddateinamen darf das SHA-Feld leer bleiben. Dann liest die Firmware den Hash aus der zugehörigen `SHA256SUMS.txt`. Der Server muss die Dateilänge per `Content-Length` angeben.
 
 ### GitHub-Release für OTA vorbereiten
 
@@ -66,7 +66,7 @@ Bei einem Download-, Hash- oder Imagefehler bleibt die aktuelle App als Bootziel
 
 ## Firmware-Version über GitHub wählen
 
-Im Menü **OTA → GitHub-Versionen** die gewünschte Version auswählen und **Version prüfen** antippen. Die Bestätigungsseite zeigt die installierte und die gewünschte Version. Für ältere Versionen **Rücksprung starten** wählen. Der Tab5 prüft die SHA-256 der heruntergeladenen App und schreibt sie in den inaktiven OTA-Slot.
+Die Bestätigungsseite zeigt die installierte und die gewählte Version. Für eine ältere Version **Rücksprung starten** wählen. Die GitHub-Auswahl überspringt die bereits installierte Versionsnummer. Für die USB-Symbol-Korrektur aus dem zusätzlichen v0.2.7-Build steht die reguläre OTA-Version **v0.2.8** bereit.
 
 Der Download zeigt einen Fortschrittsbalken. Beim Schreiben bleibt die Hintergrundbeleuchtung absichtlich aus. Der Tab5 startet nach erfolgreicher Installation selbstständig neu. Die Behandlung eines Startfehlers übernimmt der ESP-IDF-Bootloader, wenn das installierte Bootloader-Image Rollback unterstützt.
 
@@ -118,3 +118,9 @@ Nach der V2-Anmeldung sendet die Firmware `NodeInfo` (Typ 111). SvxReflector 24.
 Das Dashboard kann diese Felder je Teilnehmer auslesen. Aktuelle und überwachte Talkgroups stammen weiterhin aus dem Reflector-Status.
 
 **Speichern** erhält die Verbindung, wenn Profil und Zugangsdaten gleich bleiben und das WLAN verbunden ist. Talkgroup, Monitoring und NodeInfo werden bei Bedarf innerhalb der Sitzung aktualisiert. Ein Profilwechsel oder neue Serverdaten starten die Serververbindung neu. Neue WLAN-Daten oder fehlendes WLAN starten auch die WLAN-Verbindung neu.
+
+## Anzeige für Akku und USB
+
+Oben rechts zeigt das Dashboard bei erkanntem Akku ein Batteriesymbol und den geschätzten Prozentwert. Bei erkannt fehlendem Akku erscheinen ein volles Batteriesymbol und **USB**. Bei fehlenden Messwerten steht `--`.
+
+Die Erkennung nutzt die Spannung am 2S-Akkuanschluss. Unter 6 V oder bei einem Sprung um mehr als 1 V zwischen zwei Messungen geht die Firmware von einem fehlenden Akku aus. Nach diesem Befund muss die Spannung rund eine Minute plausibel bleiben, bevor wieder Prozent erscheinen. Das Symbol neben **USB** ist eine Statusanzeige für diesen Betriebsfall. [Offener Akkutest](Hardwaretests.md)
