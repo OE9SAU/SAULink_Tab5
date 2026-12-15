@@ -1,5 +1,9 @@
 # Versionshistorie
 
+## v0.2.7
+
+Bei erkannt fehlendem Akku zeigt das Tab5 **USB**. Ein erkannter Akku wird mit Symbol und Prozentwert angezeigt. Reflector V2 erhält die Firmware-Version in `swVer` ohne führendes `v`.
+
 ## v0.2.6 · 13. Dezember 2026
 
 Beim Speichern bleibt eine laufende Verbindung erhalten, solange Profil, Server- und WLAN-Daten unverändert sind und WLAN verbunden ist. Talkgroup, Monitoring und Reflector-Infos können während der Sitzung aktualisiert werden. Der Reflector-V2-Client meldet Clientname, Firmware-Version, Gerätemodell sowie den optionalen Sysop und die Beschreibung.

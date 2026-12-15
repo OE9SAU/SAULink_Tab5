@@ -62,7 +62,7 @@ void Link::configure(const Profile& profile) {
 
 void Link::sendNodeInfo() {
     std::string info = "{\"sw\":\"SAULink Tab5\",\"swVer\":\"";
-    info += FirmwareVersion;
+    info += FirmwareVersion + (FirmwareVersion[0] == 'v');
     info += "\",\"hardware\":\"M5Stack Tab5\"";
     const auto append = [&](const char* key, const String& value) {
         if (!value.length()) return;

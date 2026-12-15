@@ -12,6 +12,7 @@
 #include "StartupLogo.h"
 #include "Ui.h"
 #include "Backlight.h"
+#include "BatteryStatus.h"
 #include <atomic>
 #include <esp_attr.h>
 #include <esp_system.h>
@@ -36,7 +37,8 @@ uint32_t txStart = 0, externalChanged = 0, wifiRetry = 0, lastBattery = 0;
 std::string dtmfCommand;
 size_t dtmfPosition = 0;
 uint32_t dtmfNext = 0;
-int battery = -1;
+BatteryStatus batteryStatus;
+int battery = BatteryUnknown;
 std::atomic<bool> otaBusy{false};
 std::atomic<bool> otaRestart{false};
 std::atomic<unsigned> otaProgress{0};
@@ -388,7 +390,7 @@ void loop() {
     }
     if (time - lastBattery > 3000) {
         lastBattery = time;
-        battery = M5.Power.getBatteryLevel();
+        battery = batteryStatus.sample(M5.Power.getBatteryVoltage());
         if (audioOk) confirmRunningImage();
     }
 

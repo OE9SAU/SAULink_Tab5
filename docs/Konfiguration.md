@@ -110,7 +110,7 @@ Nach der V2-Anmeldung sendet die Firmware `NodeInfo` (Typ 111). SvxReflector 24.
 | Feld | Inhalt |
 |---|---|
 | `sw` | `SAULink Tab5` |
-| `swVer` | Installierte Firmware, beispielsweise `v0.2.6` |
+| `swVer` | Installierte Firmware, ab v0.2.7 ohne führendes `v`, beispielsweise `0.2.7` |
 | `hardware` | `M5Stack Tab5` |
 | `sysop` | Optionaler Sysop |
 | `description` | Optionale Beschreibung |

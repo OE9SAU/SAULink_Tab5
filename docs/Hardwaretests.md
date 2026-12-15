@@ -39,3 +39,10 @@ Alle folgenden Prüfungen sind **offen**. Das Buildziel ist für den ESP32-P4 ve
 - WLAN trennen, dann speichern. Danach Profilwechsel sowie Änderungen an Server und Zugangsdaten separat prüfen.
 - Sysop und Beschreibung mit Umlauten und Satzzeichen setzen, speichern, im Reflector-Status prüfen und nach Neustart erneut kontrollieren.
 - Die Darstellung im lokalen Reflector-Dashboard anhand der Felder aus `/status` prüfen.
+
+## USB- und Akkuanzeige
+
+- Tab5 ohne Akku am USB-Netzteil starten. Wenn die Akkuschiene unter 6 V fällt oder zwischen aufeinanderfolgenden Messungen um mehr als 1 V springt, soll **USB** statt wechselnder Prozentwerte erscheinen.
+- Einen eingesetzten 2S-Akku beim Laden, voll geladen und ohne USB-Kabel prüfen. Ein plausibler Akkustand soll als Symbol und Prozentwert angezeigt werden.
+- Nach erkannter Akku-Abwesenheit einen Akku einsetzen. Die Prozentanzeige soll nach etwa einer Minute plausibler Messungen wieder erscheinen.
+- Das lokale Reflector-Dashboard mit einem verbundenen Tab5 gegen `/status` prüfen. `swVer` enthält die Firmware-Version als Zahlentext ohne führendes `v`.

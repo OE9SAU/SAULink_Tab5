@@ -1,5 +1,6 @@
 #include "Ui.h"
 #include "Version.h"
+#include "BatteryStatus.h"
 #include "OtaRelease.h"
 #include "ScreensaverLogo.h"
 #ifdef SAULINK_DESKTOP
@@ -698,8 +699,8 @@ void home(const Profile& profile) {
     button("DTMF", 635, 20, 151, 49, dtmfEvent);
     button("OTA", 804, 20, 119, 49, otaEvent);
     button("Einstellungen", 942, 20, 195, 49, settingsEvent);
-    batteryStatus = label(root, "", 1158, 30, fg(), &lv_font_montserrat_26);
-    lv_obj_set_width(batteryStatus, 90);
+    batteryStatus = label(root, "", 1141, 30, fg(), &lv_font_montserrat_26);
+    lv_obj_set_width(batteryStatus, 107);
     lv_obj_set_style_text_align(batteryStatus, LV_TEXT_ALIGN_RIGHT, 0);
     linkStatus = label(root, "", 31, 89 + DashboardOffset, muted());
     lv_obj_set_width(linkStatus, 1200);
@@ -896,7 +897,12 @@ void refresh(const Profile& profile, const Dashboard& data, bool tx, bool usable
         const String group = data.monitorGroup ? "Monitor RX / TG " + String(data.monitorGroup) : "TG " + String(profile.tg);
         if (group != lv_label_get_text(groupStatus)) lv_label_set_text(groupStatus, group.c_str());
     }
-    const String power = battery >= 0 && battery <= 100 ? String(battery) + "%" : "--%";
+    String power = battery == BatteryUsb ? "USB" : "--";
+    if (battery >= 0 && battery <= 100) {
+        static constexpr const char* icons[] = {LV_SYMBOL_BATTERY_EMPTY, LV_SYMBOL_BATTERY_1,
+            LV_SYMBOL_BATTERY_2, LV_SYMBOL_BATTERY_3, LV_SYMBOL_BATTERY_FULL};
+        power = String(icons[battery / 25]) + " " + String(battery) + "%";
+    }
     if (power != lv_label_get_text(batteryStatus)) lv_label_set_text(batteryStatus, power.c_str());
     if (displayedTx != tx || displayedUsable != usable) {
         displayedTx = tx;
