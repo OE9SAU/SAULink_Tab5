@@ -1,5 +1,9 @@
 # Versionshistorie
 
+## v0.2.8
+
+Bei erkannt fehlendem Akku erscheint das volle Batteriesymbol mit **USB**. Diese Version stellt die Korrektur als reguläres GitHub-OTA-Update bereit.
+
 ## v0.2.7
 
 Bei erkannt fehlendem Akku zeigt das Tab5 ein volles Batteriesymbol mit dem Text **USB**. Ein erkannter Akku wird mit Symbol und Prozentwert angezeigt. Reflector V2 erhält die Firmware-Version in `swVer` ohne führendes `v`.
