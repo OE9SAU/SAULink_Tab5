@@ -2,7 +2,7 @@
 
 SVXLink Austria Entwicklungs-Firmware für M5Stack Tab5 (ESP32-P4, 16 MiB Flash, 32 MiB PSRAM, 1280 × 720). Zielversion v1.0.0 folgt nach dem Geräte- und Abnahmetest.
 
-Das Tab5 empfängt und sendet Sprache über einen SVXReflector V2. Die Firmware verwendet das integrierte Mikrofon und den Lautsprecher, LVGL für Anzeige und Touch sowie Opus mit 16 kHz Mono. Der ESP32-C6 übernimmt das 2,4-GHz-WLAN.
+Das Tab5 empfängt und sendet Sprache über einen SVXReflector V2. Die Firmware verwendet das integrierte Mikrofon und den Lautsprecher, LVGL für Anzeige und Touch sowie Opus mit 16 kHz Mono und übernimmt das 2,4-GHz-WLAN.
 
 ![SAULink Tab5 v0.2.5](docs/images/dashboard-v0.2.5.png)
 
