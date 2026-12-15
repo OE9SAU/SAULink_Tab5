@@ -1,0 +1,2 @@
+68679d50690fadcad9766e671da57c721e5590e15bb6d42ca87bb8001cbfc08d  SAULink-Tab5-v0.2.7-usb-icon-app.bin
+322342f266f16625222fe2f96be8615545ec141a20d2fcd25f040237a9837e89  SAULink-Tab5-v0.2.7-usb-icon-merged.bin

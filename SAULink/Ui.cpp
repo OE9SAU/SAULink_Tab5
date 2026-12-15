@@ -897,7 +897,7 @@ void refresh(const Profile& profile, const Dashboard& data, bool tx, bool usable
         const String group = data.monitorGroup ? "Monitor RX / TG " + String(data.monitorGroup) : "TG " + String(profile.tg);
         if (group != lv_label_get_text(groupStatus)) lv_label_set_text(groupStatus, group.c_str());
     }
-    String power = battery == BatteryUsb ? "USB" : "--";
+    String power = battery == BatteryUsb ? LV_SYMBOL_BATTERY_FULL " USB" : "--";
     if (battery >= 0 && battery <= 100) {
         static constexpr const char* icons[] = {LV_SYMBOL_BATTERY_EMPTY, LV_SYMBOL_BATTERY_1,
             LV_SYMBOL_BATTERY_2, LV_SYMBOL_BATTERY_3, LV_SYMBOL_BATTERY_FULL};
