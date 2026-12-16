@@ -2,7 +2,7 @@
 
 ## Profile und WLAN
 
-Unter **Einstellungen → Reflector V2** eines von vier Profilen wählen. Der Reiter **WLAN** enthält SSID, Passwort und die lokale IPv4-Adresse. WLAN-SSID, WLAN-Passwort, Serveradresse und Port eintragen. Das Tab5 verwendet das 2,4-GHz-WLAN des integrierten ESP32-C6. Für ein offenes WLAN kann das Passwort leer bleiben. Serveradresse als DNS-Name oder IPv4-Adresse eingeben, ohne Schema und Pfad.
+Unter **Einstellungen → Profile** eines von vier Profilen wählen. Links stehen die Reflector-Daten. Rechts stehen WLAN-SSID, Passwort und die lokale IPv4-Adresse. WLAN-SSID, WLAN-Passwort, Serveradresse und Port eintragen. Das Tab5 verwendet das 2,4-GHz-WLAN des integrierten ESP32-C6. Für ein offenes WLAN kann das Passwort leer bleiben. Serveradresse als DNS-Name oder IPv4-Adresse eingeben, ohne Schema und Pfad.
 
 Mit **Speichern** wird das Profil aktiv. Ein Wechsel der Profilnummer im Einstellungsformular lädt den gespeicherten Inhalt und verwirft offene Änderungen im bisherigen Formular. Rufzeichen werden in Grossbuchstaben gespeichert. Light/Dark, Lautstärke, Mikrofonpegel und externe PTT gelten je Profil. Die ESP32-NVS speichert die Zugangsdaten lokal. Dieses Entwicklungsimage verwendet keine NVS-Verschlüsselung.
 
@@ -55,7 +55,7 @@ Unter **Einstellungen → Tab5** wählst du die Display-Drehung **0°** oder **1
 
 ## OTA direkt von GitHub
 
-Im Dashboard **OTA → GitHub-Versionen** öffnen. Die Auswahl zeigt veröffentlichte reguläre Releases von `OE9SAU/SAULink_Tab5`. Für v0.2.9 die Version auswählen, **Version prüfen** und dann **Update starten** antippen. WLAN und eine per NTP synchronisierte Uhr sind erforderlich. Die Firmware prüft TLS, SHA-256 und das ESP32-P4-App-Image. Bei Erfolg schreibt sie in den inaktiven App-Slot und startet neu. Die NVS-Profile bleiben erhalten.
+Im Dashboard **OTA → GitHub-Versionen** öffnen. Die Auswahl zeigt veröffentlichte reguläre Releases von `OE9SAU/SAULink_Tab5`. Für v0.2.10 die Version auswählen, **Version prüfen** und dann **Update starten** antippen. WLAN und eine per NTP synchronisierte Uhr sind erforderlich. Die Firmware prüft TLS, SHA-256 und das ESP32-P4-App-Image. Bei Erfolg schreibt sie in den inaktiven App-Slot und startet neu. Die NVS-Profile bleiben erhalten.
 
 Für **Manuell installieren** die direkte HTTPS-URL der App-BIN und deren SHA-256 eintragen. Bei der offiziellen SAULink-URL mit Release-Tag und Standarddateinamen darf das SHA-Feld leer bleiben. Dann liest die Firmware den Hash aus der zugehörigen `SHA256SUMS.txt`. Der Server muss die Dateilänge per `Content-Length` angeben.
 
@@ -96,7 +96,7 @@ Seit v0.2.4 sitzt das Logo in Variante E oberhalb der großen Uhr. Bei Empfang a
 
 ## WLAN-IP-Adresse und Tonstatus
 
-Unter **Einstellungen → WLAN** steht die lokale IPv4-Adresse des Tab5. Ohne aktuelle Adresse steht dort **„Nicht verbunden“**. Die Anzeige aktualisiert sich beim WLAN-Wechsel über DHCP.
+Unter **Einstellungen → Profile** rechts im Bereich **WLAN** steht die lokale IPv4-Adresse des Tab5. Ohne aktuelle Adresse steht dort **„Nicht verbunden“**. Die Anzeige aktualisiert sich beim WLAN-Wechsel über DHCP.
 
 Die Lautsprechertaste zwischen **Audio OUT** und **Mic IN** schaltet den Ton um. In beiden Bildschirmschoner-Varianten zeigt das Lautsprechersymbol unten rechts den aktuellen Zustand. Ein hellblaues Kreuz bedeutet stumm.
 
@@ -127,8 +127,8 @@ Oben rechts zeigt das Dashboard bei erkanntem Akku ein Batteriesymbol und den ge
 Die Erkennung nutzt die Spannung am 2S-Akkuanschluss. Unter 6 V oder bei einem Sprung um mehr als 1 V zwischen zwei Messungen geht die Firmware von einem fehlenden Akku aus. Nach diesem Befund muss die Spannung rund eine Minute plausibel bleiben, bevor wieder Prozent erscheinen. Das Symbol neben **USB** ist eine Statusanzeige für diesen Betriebsfall. [Offener Akkutest](Hardwaretests.md)
 
 
-## Einstellungsreiter in v0.2.9
+## Einstellungsreiter in v0.2.10
 
-[Reflector V2](images/reflector-v0.2.9.png) · [WLAN](images/wlan-v0.2.9.png) · [Tab5](images/tab5-v0.2.9.png)
+[Profile](images/profile-v0.2.10.png) · [Tab5](images/tab5-v0.2.10.png)
 
 Im Dashboard zählt **Reflector Clients** die Einträge der aktuellen Reflector-Liste. Bei getrennter Verbindung steht ein Strich. Eine bestätigte leere Liste zeigt **0**.

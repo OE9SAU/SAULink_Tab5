@@ -82,3 +82,11 @@ ESP32-P4-Build mit Arduino-ESP32 3.3.2 erfolgreich. Die App passt in den vorhand
 Desktop-Tests bestätigten die drei Registerkarten, PTT halten und umschalten sowie die Clientanzahl für verbundene, leere und getrennte Listen. Reflector V2 und RemoteTrx bestanden die Protokolltests.
 
 Die Geräteprüfung für PTT-Umschalten und die Akkuanzeige mit eingesetztem Akku steht aus.
+
+## v0.2.10
+
+ESP32-P4-Build mit Arduino-ESP32 3.3.2 erfolgreich. Die App passt in den vorhandenen OTA-Slot. Partitionstabelle und App-Offset wurden gegen v0.2.9 geprüft.
+
+Der Desktop-Test bestätigte beide Registerkarten, die gemeinsame Anzeige von Reflector und WLAN sowie die Übernahme von Änderungen nach einem Reiterwechsel.
+
+Die Geräteprüfung für PTT-Umschalten und die Akkuanzeige mit eingesetztem Akku steht aus.

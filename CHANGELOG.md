@@ -1,5 +1,9 @@
 # Versionshistorie
 
+## v0.2.10
+
+Der Reiter **Profile** zeigt für das gewählte Profil links Reflector V2 und rechts WLAN. Die geräteweiten Einstellungen stehen im eigenen Reiter **Tab5**.
+
 ## v0.2.9
 
 Die Einstellungen sind in **Reflector V2**, **WLAN** und **Tab5** aufgeteilt. Beim Speichern eines Profils ist Reflector V2 die einzige angebotene Betriebsart. **PTT halten** und **PTT umschalten** stehen als zwei direkt antippbare Optionen im Reiter Tab5. Die Dashboard-Taste zeigt **PTT** oder **SENDEN** mit einem mittigen Bedienhinweis. DTMF, OTA und Einstellungen sind zwischen Betriebsart und Akkuanzeige zentriert. Die Reflector-Clientliste zeigt ihre aktuelle Anzahl im Titel.

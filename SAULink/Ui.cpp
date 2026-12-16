@@ -54,8 +54,9 @@ lv_obj_t* headerSubtitle;
 lv_obj_t* clientTitle;
 lv_obj_t* pttHint;
 lv_obj_t* wifiConnection;
-lv_obj_t* settingsTabs[3];
-lv_obj_t* settingsPages[3];
+constexpr unsigned SettingsTabCount = 2;
+lv_obj_t* settingsTabs[SettingsTabCount];
+lv_obj_t* settingsPages[SettingsTabCount];
 lv_obj_t* pttModes[2];
 bool pttToggle, draftPttToggle;
 bool pttAvailable;
@@ -311,7 +312,7 @@ void selectSettingsTab(unsigned selected) {
         lv_keyboard_set_textarea(keyboard, nullptr);
         lv_obj_add_flag(keyboard, LV_OBJ_FLAG_HIDDEN);
     }
-    for (unsigned i = 0; i < 3; ++i) {
+    for (unsigned i = 0; i < SettingsTabCount; ++i) {
         lv_obj_set_flag(settingsPages[i], LV_OBJ_FLAG_HIDDEN, i != selected);
         lv_obj_set_style_bg_color(settingsTabs[i], lv_color_hex(i == selected ? Accent : header()), 0);
     }
@@ -336,10 +337,10 @@ void settings(unsigned index) {
     constexpr int left = 48, right = 672, width = 560;
     constexpr auto* font = &lv_font_montserrat_26;
     button("Zurueck", 1056, 16, 196, 46, back);
-    constexpr const char* names[] = {"Reflector V2", "WLAN", "Tab5"};
-    for (unsigned i = 0; i < 3; ++i) {
+    constexpr const char* names[SettingsTabCount] = {"Profile", "Tab5"};
+    for (unsigned i = 0; i < SettingsTabCount; ++i) {
         settingsTabs[i] = button(names[i], 28 + i * 198, 97, 186, 46, [](lv_event_t* event) {
-            for (unsigned tab = 0; tab < 3; ++tab) {
+            for (unsigned tab = 0; tab < SettingsTabCount; ++tab) {
                 if (settingsTabs[tab] == lv_event_get_target_obj(event)) {
                     selectSettingsTab(tab);
                     return;
@@ -354,36 +355,33 @@ void settings(unsigned index) {
     }
 
     formParent = settingsPages[0];
-    settingsPanel(28, "Verbindung");
-    settingsPanel(652, "Talkgroups und NodeInfo");
-    label(formParent, "Profil", left, 237, muted());
-    profiles = dropdown("Profil 1\nProfil 2\nProfil 3\nProfil 4", index, left, 268, width);
+    settingsPanel(28, "Reflector V2");
+    settingsPanel(652, "WLAN");
+    label(formParent, "Profil", left, 225, muted());
+    profiles = dropdown("Profil 1\nProfil 2\nProfil 3\nProfil 4", index, left, 252, width);
     lv_obj_add_event_cb(profiles, loadDraft, LV_EVENT_VALUE_CHANGED, nullptr);
-    field(Host, "Serveradresse", draft.host.c_str(), left, 327, 253, false, false, 420);
-    field(Port, "TCP-Port", String(draft.port).c_str(), 488, 327, 5, false, true, 120);
-    field(Call, "Rufzeichen", draft.call.c_str(), left, 417, 32, false, false, width);
-    field(Key, "AUTH_KEY", draft.key.c_str(), left, 507, 128, true, false, width);
-    field(Group, "Talkgroup", String(draft.tg).c_str(), right, 237, 10, false, true, 170);
-    field(Monitor, "Monitoring", draft.monitors.c_str(), 862, 237, 352, false, false, 370);
-    field(Sysop, "Sysop", draft.sysop.c_str(), right, 327, MaxSysopBytes, false, false, width);
-    field(Description, "Beschreibung", draft.description.c_str(), right, 417,
-          MaxDescriptionBytes, false, false, width);
+    field(Host, "Serveradresse", draft.host.c_str(), left, 303, 253, false, false, 420);
+    field(Port, "TCP-Port", String(draft.port).c_str(), 488, 303, 5, false, true, 120);
+    field(Call, "Rufzeichen", draft.call.c_str(), left, 381, 32, false, false, 200);
+    field(Key, "AUTH_KEY", draft.key.c_str(), 268, 381, 128, true, false, 340);
+    field(Group, "Talkgroup", String(draft.tg).c_str(), left, 459, 10, false, true, 175);
+    field(Monitor, "Monitoring", draft.monitors.c_str(), 243, 459, 352, false, false, 365);
+    field(Sysop, "Sysop", draft.sysop.c_str(), left, 537, MaxSysopBytes, false, false, 200);
+    field(Description, "Beschreibung", draft.description.c_str(), 268, 537,
+          MaxDescriptionBytes, false, false, 340);
 
-    formParent = settingsPages[1];
-    settingsPanel(28, "WLAN-Zugang");
-    settingsPanel(652, "Verbindungsstatus");
-    field(Ssid, "SSID", draft.ssid.c_str(), left, 237, 32, false, false, width);
-    field(Password, "WLAN-Passwort", draft.password.c_str(), left, 337, 64, true, false, width);
-    wifiConnection = label(formParent, "", right, 237, fg(), font);
-    label(formParent, "Lokale IP-Adresse", right, 298, muted());
-    wifiStatus = label(formParent, "", right, 331, fg(), font);
+    field(Ssid, "SSID", draft.ssid.c_str(), right, 225, 32, false, false, width);
+    field(Password, "WLAN-Passwort", draft.password.c_str(), right, 303, 64, true, false, width);
+    wifiConnection = label(formParent, "", right, 406, fg(), font);
+    label(formParent, "Lokale IP-Adresse", right, 453, muted());
+    wifiStatus = label(formParent, "", right, 485, fg(), font);
     refreshWifiAddress();
     for (auto* entry : {fields[Host], fields[Port], fields[Call], fields[Key],
                         fields[Group], fields[Monitor], fields[Ssid], fields[Password], fields[Sysop], fields[Description]}) {
         lv_obj_set_style_bg_color(entry, lv_color_hex(paletteDark ? 0x24374B : 0xEAF1F8), 0);
     }
 
-    formParent = settingsPages[2];
+    formParent = settingsPages[1];
     settingsPanel(28, "Bedienung und Anzeige");
     settingsPanel(652, "Bildschirmschoner");
     label(formParent, "PTT-Taste", left, 237, muted());
