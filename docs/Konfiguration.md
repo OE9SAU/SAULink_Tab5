@@ -2,7 +2,7 @@
 
 ## Profile und WLAN
 
-Unter **Einstellungen** eines von vier Profilen wählen. WLAN-SSID, WLAN-Passwort, Serveradresse und Port eintragen. Das Tab5 verwendet das 2,4-GHz-WLAN des integrierten ESP32-C6. Für ein offenes WLAN kann das Passwort leer bleiben. Serveradresse als DNS-Name oder IPv4-Adresse eingeben, ohne Schema und Pfad.
+Unter **Einstellungen → Reflector V2** eines von vier Profilen wählen. Der Reiter **WLAN** enthält SSID, Passwort und die lokale IPv4-Adresse. WLAN-SSID, WLAN-Passwort, Serveradresse und Port eintragen. Das Tab5 verwendet das 2,4-GHz-WLAN des integrierten ESP32-C6. Für ein offenes WLAN kann das Passwort leer bleiben. Serveradresse als DNS-Name oder IPv4-Adresse eingeben, ohne Schema und Pfad.
 
 Mit **Speichern** wird das Profil aktiv. Ein Wechsel der Profilnummer im Einstellungsformular lädt den gespeicherten Inhalt und verwirft offene Änderungen im bisherigen Formular. Rufzeichen werden in Grossbuchstaben gespeichert. Light/Dark, Lautstärke, Mikrofonpegel und externe PTT gelten je Profil. Die ESP32-NVS speichert die Zugangsdaten lokal. Dieses Entwicklungsimage verwendet keine NVS-Verschlüsselung.
 
@@ -37,7 +37,7 @@ Die Lautsprechertaste zwischen **Audio OUT** und **Mic IN** schaltet stumm und s
 
 ## SVXLink RemoteTrx 2.8
 
-**RemoteTrx 2.8** wählen. Adresse, TCP-Port des **NetUplink** und dessen AUTH_KEY eintragen. Beim üblichen NetUplink-Beispiel ist der TCP-Port **5210**. Der Tab5 übernimmt die Client-Rolle und ersetzt die davon belegte SVXLink-NetRx/NetTx-Verbindung. Ein NetUplink aus SVXLink 24.02 erlaubt jeweils einen Client. Opus muss im RemoteTrx-Build verfügbar sein. Die Konfiguration des Uplinks und seiner RX-/TX-Kanäle liegt auf der Serverseite.
+Bereits gespeicherte RemoteTrx-Profile können weiter verbinden. In v0.2.9 bietet das Einstellungsformular Reflector V2 an. Beim Speichern wird das Profil als Reflector-V2-Profil gespeichert. Für bestehende RemoteTrx-Profile gelten die bisherigen Parameter. Adresse, TCP-Port des **NetUplink** und dessen AUTH_KEY eintragen. Beim üblichen NetUplink-Beispiel ist der TCP-Port **5210**. Der Tab5 übernimmt die Client-Rolle und ersetzt die davon belegte SVXLink-NetRx/NetTx-Verbindung. Ein NetUplink aus SVXLink 24.02 erlaubt jeweils einen Client. Opus muss im RemoteTrx-Build verfügbar sein. Die Konfiguration des Uplinks und seiner RX-/TX-Kanäle liegt auf der Serverseite.
 
 Im Modus RemoteTrx schaltet PTT den entfernten Sender. Die Empfangsanzeige übernimmt die Squelch-Aktivität. DTMF verwendet die native SendDtmf-Nachricht des Uplinks. Das Protokoll enthält keine Reflector-Teilnehmerliste, Talkgroup-Auswahl oder verlässliche Rufzeichenhistorie.
 
@@ -45,16 +45,17 @@ Beide historischen Protokolle authentifizieren per HMAC-SHA1-Challenge. Für den
 
 ## PTT und DTMF
 
-- Im Hauptbildschirm **PTT halten**. Loslassen oder Verlassen der Tastenfläche beendet die Sendung. Eine Sendung endet nach höchstens 60 Sekunden. Zum erneuten Senden zuerst loslassen. Nach einem Verbindungsabbruch muss PTT erneut betätigt werden.
+- Unter **Einstellungen → Tab5 → PTT-Taste** zwischen **PTT halten** und **PTT umschalten** wählen und **Speichern** antippen. Im Haltemodus beendet Loslassen oder Verlassen der Tastenfläche die Sendung. Im Umschaltmodus startet der erste Tipp und beendet der zweite Tipp das Senden.
+- Die PTT-Taste zeigt **SENDEN** in Rot mit einem Hinweis zum Beenden. Die Sendung endet spätestens nach 60 Sekunden. Nach einem Verbindungsabbruch, Seitenwechsel oder dem Erreichen des Zeitlimits muss PTT erneut betätigt werden.
 - Die Option für externe PTT ist in v0.2.3 ausgeblendet. Eine bereits gespeicherte Aktivierung gilt weiter. Die Firmware erwartet einen potentialfreien Schliesser zwischen **GND und GPIO53** am Grove-Port (SDA, 3,3-V-Logik, interner Pull-up, aktiv-low). GND und GPIO53 anhand der Tab5-Pinbelegung identifizieren. Den VCC-Pin frei lassen. Der Port dient in dieser Konfiguration dem Taster.
 - Unter **DTMF** im RemoteTrx-Modus den Befehl eingeben und **Senden** antippen. Zeichen lassen sich einzeln löschen oder komplett leeren. Bei direkter SVXReflector-V2-Verbindung ist die Eingabe ausgegraut.
 - Die Audio-Schnittstelle des Tab5 arbeitet in dieser Firmware halbduplex. Der Lautsprecher wird beim lokalen Senden pausiert.
 
-Unter **Einstellungen → Tab-Einstellungen** wählst du die Display-Drehung **0°** oder **180°**. Der Regler **Helligkeit** ändert die Anzeige sofort. Nach dem Loslassen bleibt die Einstellung gespeichert. Beide Werte gelten geräteweit. Die Dashboard-Uhr steht auf Reglerhöhe und zeigt Datum sowie Stunden und Minuten. Last Heard zeigt eine laufende Aussendung als `live` und nach Talker-Stop die gemessene Dauer. Fehlt das Endereignis, steht `--`.
+Unter **Einstellungen → Tab5** wählst du die Display-Drehung **0°** oder **180°**. Der Regler **Helligkeit** ändert die Anzeige sofort. Nach dem Loslassen bleibt die Einstellung gespeichert. Beide Werte gelten geräteweit. Die Dashboard-Uhr steht auf Reglerhöhe und zeigt Datum sowie Stunden und Minuten. Last Heard zeigt eine laufende Aussendung als `live` und nach Talker-Stop die gemessene Dauer. Fehlt das Endereignis, steht `--`.
 
 ## OTA direkt von GitHub
 
-Im Dashboard **OTA → GitHub-Versionen** öffnen. Die Auswahl zeigt veröffentlichte reguläre Releases von `OE9SAU/SAULink_Tab5`. Für v0.2.8 die Version auswählen, **Version prüfen** und dann **Update starten** antippen. WLAN und eine per NTP synchronisierte Uhr sind erforderlich. Die Firmware prüft TLS, SHA-256 und das ESP32-P4-App-Image. Bei Erfolg schreibt sie in den inaktiven App-Slot und startet neu. Die NVS-Profile bleiben erhalten.
+Im Dashboard **OTA → GitHub-Versionen** öffnen. Die Auswahl zeigt veröffentlichte reguläre Releases von `OE9SAU/SAULink_Tab5`. Für v0.2.9 die Version auswählen, **Version prüfen** und dann **Update starten** antippen. WLAN und eine per NTP synchronisierte Uhr sind erforderlich. Die Firmware prüft TLS, SHA-256 und das ESP32-P4-App-Image. Bei Erfolg schreibt sie in den inaktiven App-Slot und startet neu. Die NVS-Profile bleiben erhalten.
 
 Für **Manuell installieren** die direkte HTTPS-URL der App-BIN und deren SHA-256 eintragen. Bei der offiziellen SAULink-URL mit Release-Tag und Standarddateinamen darf das SHA-Feld leer bleiben. Dann liest die Firmware den Hash aus der zugehörigen `SHA256SUMS.txt`. Der Server muss die Dateilänge per `Content-Length` angeben.
 
@@ -87,7 +88,7 @@ eines Eintrags in **Last Heard** gewählt werden.
 
 ## Bildschirmschoner
 
-Unter **Einstellungen → Tab-Einstellungen → Bildschirmschoner** stehen **AUS**, **EIN mit Logo/UHR** und **EIN mit UHR**. Die Wartezeit von 1, 2, 5 oder 10 Minuten gilt für das Dashboard. Die Auswahl und Wartezeit gelten für alle Verbindungsprofile. Tippe auf den Bildschirmschoner, um zum Dashboard zurückzukehren.
+Unter **Einstellungen → Tab5 → Bildschirmschoner** stehen **AUS**, **EIN mit Logo/UHR** und **EIN mit UHR**. Die Wartezeit von 1, 2, 5 oder 10 Minuten gilt für das Dashboard. Die Auswahl und Wartezeit gelten für alle Verbindungsprofile. Tippe auf den Bildschirmschoner, um zum Dashboard zurückzukehren.
 
 Die Uhr übernimmt die Systemzeit des Tab5. Im Reflector-Modus zeigt die Statuszeile die Talkgroup, im RemoteTrx-Modus den Modusnamen.
 
@@ -124,3 +125,10 @@ Das Dashboard kann diese Felder je Teilnehmer auslesen. Aktuelle und überwachte
 Oben rechts zeigt das Dashboard bei erkanntem Akku ein Batteriesymbol und den geschätzten Prozentwert. Bei erkannt fehlendem Akku erscheinen ein volles Batteriesymbol und **USB**. Bei fehlenden Messwerten steht `--`.
 
 Die Erkennung nutzt die Spannung am 2S-Akkuanschluss. Unter 6 V oder bei einem Sprung um mehr als 1 V zwischen zwei Messungen geht die Firmware von einem fehlenden Akku aus. Nach diesem Befund muss die Spannung rund eine Minute plausibel bleiben, bevor wieder Prozent erscheinen. Das Symbol neben **USB** ist eine Statusanzeige für diesen Betriebsfall. [Offener Akkutest](Hardwaretests.md)
+
+
+## Einstellungsreiter in v0.2.9
+
+[Reflector V2](images/reflector-v0.2.9.png) · [WLAN](images/wlan-v0.2.9.png) · [Tab5](images/tab5-v0.2.9.png)
+
+Im Dashboard zählt **Reflector Clients** die Einträge der aktuellen Reflector-Liste. Bei getrennter Verbindung steht ein Strich. Eine bestätigte leere Liste zeigt **0**.

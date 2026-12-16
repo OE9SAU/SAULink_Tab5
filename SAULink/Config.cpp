@@ -147,3 +147,26 @@ bool saveScreensaverSettings(ScreensaverSettings settings) {
     return prefs.begin("saulink") && prefs.putUChar("screensaver", packed) == 1;
 #endif
 }
+
+#ifdef SAULINK_DESKTOP
+namespace { bool desktopPttToggle; }
+#endif
+
+bool loadPttToggle() {
+#ifdef SAULINK_DESKTOP
+    return desktopPttToggle;
+#else
+    Preferences prefs;
+    return prefs.begin("saulink", true) && prefs.getBool("pttToggle", false);
+#endif
+}
+
+bool savePttToggle(bool enabled) {
+#ifdef SAULINK_DESKTOP
+    desktopPttToggle = enabled;
+    return true;
+#else
+    Preferences prefs;
+    return prefs.begin("saulink") && prefs.putBool("pttToggle", enabled) == 1;
+#endif
+}

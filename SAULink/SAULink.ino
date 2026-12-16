@@ -437,16 +437,19 @@ void loop() {
     if (!physical) armed = true;
     if (!physical || ui::page != 0) monitorPttDeadline = 0;
     const bool wantsPtt = audioOk && armed && physical && ui::page == 0;
-    if (wantsPtt && radioLink.monitoredReceiveGroup()) monitorPttDeadline = time + 8000;
+    if (wantsPtt && radioLink.monitoredReceiveGroup() && !monitorPttDeadline)
+        monitorPttDeadline = time + 8000;
     radioLink.prioritizeTransmit(wantsPtt);
     radioLink.poll();
     app::pollDtmf(time);
     const bool usable = audioOk && radioLink.ready() && !radioLink.monitoredReceiveGroup();
-    const bool waitingForGroup = monitorPttDeadline &&
+    const bool waitingForGroup = radioLink.ready() && monitorPttDeadline &&
         static_cast<int32_t>(millis() - monitorPttDeadline) < 0;
     if (usable || !waitingForGroup) monitorPttDeadline = 0;
-    if ((!usable && !waitingForGroup) || (radioLink.transmitting() && time - txStart >= MaxTxDuration)) {
+    if ((physical && !usable && !waitingForGroup) ||
+        (radioLink.transmitting() && time - txStart >= MaxTxDuration)) {
         armed = false;
+        ui::touchPtt = false;
     }
     const bool requested = usable && armed && physical && ui::page == 0;
     if (!requested) {
@@ -456,7 +459,10 @@ void loop() {
         if (audio.transmit(true)) {
             txStart = millis();
             radioLink.ptt(true);
-        } else armed = false;
+        } else {
+            armed = false;
+            ui::touchPtt = false;
+        }
     }
     audio.poll();
     ui::refreshAudioPeaks();

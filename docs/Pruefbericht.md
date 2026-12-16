@@ -74,3 +74,11 @@ ESP32-P4-Build mit Arduino-ESP32 3.3.2 erfolgreich. Die App passt in den vorhand
 Der LVGL-Desktop-Test und die Protokolltests gegen SVXReflector V2 und RemoteTrx 2.8 liefen erfolgreich. Der HTTP-Test bestätigte swVer ohne führendes v. Simulierte Akku-Messreihen deckten stabile Spannung, Spannungssprünge und die Wiedererkennung eines Akkus ab.
 
 Die Prüfung der Akkuanzeige am Tab5 und der Darstellung im lokalen Reflector-Dashboard ist offen.
+
+## v0.2.9
+
+ESP32-P4-Build mit Arduino-ESP32 3.3.2 erfolgreich. Die App passt in den vorhandenen OTA-Slot. Partitionstabelle und App-Offset wurden gegen v0.2.8 geprüft.
+
+Desktop-Tests bestätigten die drei Registerkarten, PTT halten und umschalten sowie die Clientanzahl für verbundene, leere und getrennte Listen. Reflector V2 und RemoteTrx bestanden die Protokolltests.
+
+Die Geräteprüfung für PTT-Umschalten und die Akkuanzeige mit eingesetztem Akku steht aus.

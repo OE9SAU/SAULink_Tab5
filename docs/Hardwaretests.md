@@ -42,3 +42,9 @@ Die folgenden Punkte bilden den erweiterten Abnahmeplan. Das ESP32-P4-Buildsyste
 - Die sichtbaren Helligkeitsunterschiede bei 10, 25, 40, 63, 80, 90 und 100 % am Panel prüfen und die Ergebnisse festhalten. Die neue Kennlinie basiert auf der Treiberlogik und dem Bedienfeedback.
 - Bei offener Einstellungsseite WLAN trennen und wieder verbinden. Die Anzeige soll die lokale IPv4-Adresse beziehungsweise „Nicht verbunden“ zeigen.
 - Ton über die Symboltaste umschalten. Beide Schoner-Varianten sollen den aktuellen Tonstatus unten rechts zeigen.
+
+## PTT und Einstellungsreiter ab v0.2.9
+
+- PTT halten und loslassen. Danach im Umschaltmodus beim ersten Tipp senden und beim zweiten Tipp auf Empfang zurückkehren.
+- Während der Sendung Verbindungsabbruch, Seitenwechsel und 60-Sekunden-Limit prüfen. Zum erneuten Senden muss PTT erneut betätigt werden.
+- Clientzahl bei An- und Abmeldung, nach Abruf der Liste und nach Verlust der Verbindung prüfen.

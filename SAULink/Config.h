@@ -50,3 +50,6 @@ struct ScreensaverSettings {
 };
 ScreensaverSettings loadScreensaverSettings();
 bool saveScreensaverSettings(ScreensaverSettings settings);
+
+bool loadPttToggle();
+bool savePttToggle(bool enabled);
