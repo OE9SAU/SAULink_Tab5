@@ -51,6 +51,8 @@ Die folgenden Punkte bilden den erweiterten Abnahmeplan. Das ESP32-P4-Buildsyste
 
 ## WLAN-Suche ab v0.3.0
 
+**Am Tab5 bestätigt.** Der Nutzer hat die WLAN-Suche in v0.3.0 erfolgreich getestet. Die folgenden Punkte dienen als Prüffolge für spätere Änderungen.
+
 - Am Tab5 aus einem leeren WLAN-Profil und bei bestehender Verbindung suchen. Netzwerknamen, Verschlüsselung und ungefähre Signalstärke vergleichen.
 - Geschütztes Netz mit Passwort und offenes Netz auswählen. Prüfen, dass **OK** bzw. die Auswahl die Profilfelder füllt. **Abbrechen** soll die Felder erhalten.
 - Das ausgewählte Profil speichern, WLAN-Verbindung und Reflector prüfen und die Einstellungen erneut öffnen.

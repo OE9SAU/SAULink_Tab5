@@ -97,4 +97,4 @@ ESP32-P4-Build mit Arduino-ESP32 3.3.2 erfolgreich. Die App passt in den vorhand
 
 Der Desktop-Test mit Beispielnetzen bestätigte Netzwerkliste, Passworteingabe, Abbrechen, offenes WLAN und Speichern des Profils.
 
-Die WLAN-Suche und Verbindung mit echten Netzen stehen am Tab5 zum Test aus.
+Die WLAN-Suche mit echten Netzen in v0.3.0 wurde vom Nutzer am Tab5 erfolgreich geprüft.
