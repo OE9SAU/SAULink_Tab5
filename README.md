@@ -33,6 +33,7 @@ Der Ordner [release](release/) enthält außerdem das Windows-Flashmenü.
 In **Einstellungen → Profile** dein OE-Rufzeichen eintragen und **Aktivierungscode** antippen. Auf der Reflektor-Website unter **New User Request** den Verwendungszweck **T5 – SAULink Tab5** auswählen. Dort das Rufzeichen (z. B. `OE0XXX`) und den vierstelligen Code aus dem Dialog eingeben. Nach der Freigabe erhältst du den `AUTH_KEY` wie gewohnt per E-Mail.
 
 ![Aktivierungscode-Dialog mit Beispieldaten](docs/images/activation-v0.3.1.png)
+*Beispielanzeige mit dem fiktiven Rufzeichen `OE0DEMO` und dem Platzhaltercode `1234`.*
 
 ## Dokumentation
 
