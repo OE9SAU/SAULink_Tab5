@@ -61,9 +61,19 @@ Beide historischen Protokolle authentifizieren per HMAC-SHA1-Challenge. Für den
 
 Unter **Einstellungen → Tab5** wählst du die Display-Drehung **0°** oder **180°**. Der Regler **Helligkeit** ändert die Anzeige sofort. Nach dem Loslassen bleibt die Einstellung gespeichert. Beide Werte gelten geräteweit. Die Dashboard-Uhr steht auf Reglerhöhe und zeigt Datum sowie Stunden und Minuten. Last Heard zeigt eine laufende Aussendung als `live` und nach Talker-Stop die gemessene Dauer. Fehlt das Endereignis, steht `--`.
 
+## Tab5-Anmeldung
+
+1. Unter **Einstellungen → Profile** das Profil auswählen und das OE-Rufzeichen eintragen.
+2. **Aktivierungscode** antippen. Der Dialog zeigt das Rufzeichen für das Webformular und den vierstelligen Code. Dazu kann das Profil noch ungespeichert sein.
+3. Auf der Reflektor-Website unter **New User Request** im Dropdown **T5 – SAULink Tab5** auswählen.
+4. Das im Dialog gezeigte Rufzeichen und den Code in ihre jeweiligen Felder eintragen. Das Formular ergänzt die Endung `-T5` serverseitig.
+5. Nach der Freigabe das zugewiesene Rufzeichen mit `-T5` und den per E-Mail erhaltenen `AUTH_KEY` im Reflector-Profil eintragen und speichern.
+
+Für den Webserver gehören die angepassten Dateien `index.php` und `aufnahme_svx.php` zusammen. Der vorhandene Datenbank- und Telegram-Handler in `save_to_db.php` wird weiterverwendet. Die Darstellung nutzt die vorhandene `styles.css`.
+
 ## OTA direkt von GitHub
 
-Im Dashboard **OTA → GitHub-Versionen** öffnen. Die Auswahl zeigt veröffentlichte reguläre Releases von `OE9SAU/SAULink_Tab5`. Für v0.3.0 die Version auswählen, **Version prüfen** und dann **Update starten** antippen. WLAN und eine per NTP synchronisierte Uhr sind erforderlich. Die Firmware prüft TLS, SHA-256 und das ESP32-P4-App-Image. Bei Erfolg schreibt sie in den inaktiven App-Slot und startet neu. Die NVS-Profile bleiben erhalten.
+Im Dashboard **OTA → GitHub-Versionen** öffnen. Die Auswahl zeigt veröffentlichte reguläre Releases von `OE9SAU/SAULink_Tab5`. Für v0.3.1 die Version auswählen, **Version prüfen** und dann **Update starten** antippen. WLAN und eine per NTP synchronisierte Uhr sind erforderlich. Die Firmware prüft TLS, SHA-256 und das ESP32-P4-App-Image. Bei Erfolg schreibt sie in den inaktiven App-Slot und startet neu. Die NVS-Profile bleiben erhalten.
 
 Für **Manuell installieren** die direkte HTTPS-URL der App-BIN und deren SHA-256 eintragen. Bei der offiziellen SAULink-URL mit Release-Tag und Standarddateinamen darf das SHA-Feld leer bleiben. Dann liest die Firmware den Hash aus der zugehörigen `SHA256SUMS.txt`. Der Server muss die Dateilänge per `Content-Length` angeben.
 
@@ -75,7 +85,7 @@ Bei einem Download-, Hash- oder Imagefehler bleibt die aktuelle App als Bootziel
 
 ## Firmware-Version über GitHub wählen
 
-Die Bestätigungsseite zeigt die installierte und die gewählte Version. Für eine ältere Version **Rücksprung starten** wählen. Die GitHub-Auswahl überspringt die bereits installierte Versionsnummer. Für die USB-Symbol-Korrektur aus dem zusätzlichen v0.2.7-Build steht die reguläre OTA-Version **v0.2.8** bereit.
+Die Bestätigungsseite zeigt die installierte und die gewählte Version. Für eine ältere Version **Rücksprung starten** wählen. Die GitHub-Auswahl überspringt die bereits installierte Versionsnummer.
 
 Der Download zeigt einen Fortschrittsbalken. Beim Schreiben bleibt die Hintergrundbeleuchtung absichtlich aus. Der Tab5 startet nach erfolgreicher Installation selbstständig neu. Die Behandlung eines Startfehlers übernimmt der ESP-IDF-Bootloader, wenn das installierte Bootloader-Image Rollback unterstützt.
 
@@ -135,8 +145,8 @@ Oben rechts zeigt das Dashboard bei erkanntem Akku ein Batteriesymbol und den ge
 Die Erkennung nutzt die Spannung am 2S-Akkuanschluss. Unter 6 V oder bei einem Sprung um mehr als 1 V zwischen zwei Messungen geht die Firmware von einem fehlenden Akku aus. Nach diesem Befund muss die Spannung rund eine Minute plausibel bleiben, bevor wieder Prozent erscheinen. Das Symbol neben **USB** ist eine Statusanzeige für diesen Betriebsfall. [Offener Akkutest](Hardwaretests.md)
 
 
-## Einstellungsreiter in v0.2.10
+## Einstellungsansichten
 
-[Profile](images/profile-v0.2.10.png) · [Tab5](images/tab5-v0.2.10.png)
+[Profile](images/profile-v0.3.1.png) · [Aktivierungscode](images/activation-v0.3.1.png) · [Tab5](images/tab5-v0.2.10.png)
 
 Im Dashboard zählt **Reflector Clients** die Einträge der aktuellen Reflector-Liste. Bei getrennter Verbindung steht ein Strich. Eine bestätigte leere Liste zeigt **0**.

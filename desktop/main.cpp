@@ -96,11 +96,11 @@ int main(int argc, char** argv) {
                 clock = child;
             auto* caption = lv_obj_get_child(child, 0);
             if (caption && lv_obj_check_type(caption, &lv_label_class) &&
-                std::strcmp(lv_label_get_text(caption), "Mute") == 0) {
+                std::strcmp(lv_label_get_text(caption), LV_SYMBOL_VOLUME_MAX) == 0) {
                 mute = child;
             }
         }
-        if (!mute || lv_obj_get_x(mute) != 270) return 2;
+        if (!mute || lv_obj_get_x(mute) != 325) return 2;
         if (!clock || lv_obj_get_x(clock) + lv_obj_get_width(clock) != 1248 ||
             lv_obj_get_style_text_align(clock, 0) != LV_TEXT_ALIGN_RIGHT) return 5;
         const char* dateTime = lv_label_get_text(clock);
@@ -108,9 +108,11 @@ int main(int argc, char** argv) {
             dateTime[0] == '-') return 6;
         const auto savedVolume = app::profile.volume;
         lv_obj_send_event(mute, LV_EVENT_CLICKED, nullptr);
-        if (!app::speakerMuted || app::profile.volume != savedVolume) return 3;
+        if (!app::speakerMuted || app::profile.volume != savedVolume ||
+            std::strcmp(lv_label_get_text(lv_obj_get_child(mute, 0)), LV_SYMBOL_MUTE LV_SYMBOL_CLOSE) != 0) return 3;
         lv_obj_send_event(mute, LV_EVENT_CLICKED, nullptr);
-        if (app::speakerMuted || app::profile.volume != savedVolume) return 4;
+        if (app::speakerMuted || app::profile.volume != savedVolume ||
+            std::strcmp(lv_label_get_text(lv_obj_get_child(mute, 0)), LV_SYMBOL_VOLUME_MAX) != 0) return 4;
         app::profile.dark = false;
         ui::home(app::profile);
         render();

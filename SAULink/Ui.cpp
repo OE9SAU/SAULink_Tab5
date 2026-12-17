@@ -4,11 +4,13 @@
 #include "OtaRelease.h"
 #include "ScreensaverLogo.h"
 #ifdef SAULINK_DESKTOP
+#include <openssl/sha.h>
 #include <src/drivers/sdl/lv_sdl_window.h>
 #include <src/drivers/sdl/lv_sdl_mouse.h>
 #else
 #include <M5Unified.h>
 #include <esp_heap_caps.h>
+#include <mbedtls/sha256.h>
 #endif
 #include <algorithm>
 #include <string>
@@ -475,6 +477,77 @@ void settingsPanel(int x, const char* title) {
     label(formParent, title, x + 20, 180, fg(), &lv_font_montserrat_26);
 }
 
+
+void showActivationCode(lv_event_t*) {
+    std::string call = value(Call);
+    const auto start = call.find_first_not_of(" \t\r\n\v\f");
+    const auto end = call.find_last_not_of(" \t\r\n\v\f");
+    call = start == std::string::npos ? "" : call.substr(start, end - start + 1);
+    for (char& c : call) {
+        if (c >= 'a' && c <= 'z') c += 'A' - 'a';
+    }
+    if (call.size() >= 3 && call.compare(call.size() - 3, 3, "-T5") == 0)
+        call.resize(call.size() - 3);
+    if (call.size() < 3 || call.size() > 17 || call.compare(0, 2, "OE") != 0 ||
+        call.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/", 2) != std::string::npos) {
+        message("Bitte ein gueltiges OE-Rufzeichen eintragen.");
+        return;
+    }
+
+    const std::string input = "SAULink-Tab5:" + call + "-T5";
+    const auto* bytes = reinterpret_cast<const unsigned char*>(input.data());
+    unsigned char digest[32];
+#ifdef SAULINK_DESKTOP
+    const bool hashed = SHA256(bytes, input.size(), digest) != nullptr;
+#else
+    const bool hashed = mbedtls_sha256(bytes, input.size(), digest, 0) == 0;
+#endif
+    if (!hashed) {
+        message("Aktivierungscode konnte nicht erstellt werden.");
+        return;
+    }
+    constexpr char hex[] = "0123456789ABCDEF";
+    message("");
+    const char code[] = {hex[digest[0] >> 4], hex[digest[0] & 15],
+                         hex[digest[1] >> 4], hex[digest[1] & 15], '\0'};
+    if (keyboard) {
+        lv_keyboard_set_textarea(keyboard, nullptr);
+        lv_obj_add_flag(keyboard, LV_OBJ_FLAG_HIDDEN);
+    }
+
+    auto* overlay = lv_obj_create(root);
+    boxStyle(overlay, 0x000000);
+    lv_obj_set_style_radius(overlay, 0, 0);
+    lv_obj_set_style_bg_opa(overlay, LV_OPA_60, 0);
+    lv_obj_set_size(overlay, 1280, 720);
+    lv_obj_remove_flag(overlay, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_add_flag(overlay, LV_OBJ_FLAG_CLICKABLE);
+
+    auto* dialog = lv_obj_create(overlay);
+    boxStyle(dialog, surface());
+    lv_obj_set_size(dialog, 780, 340);
+    lv_obj_center(dialog);
+    lv_obj_remove_flag(dialog, LV_OBJ_FLAG_SCROLLABLE);
+    auto* title = label(dialog, "Aktivierungscode", 0, 0, fg(), &lv_font_montserrat_26);
+    lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 26);
+    auto* callsign = label(dialog, call.c_str(), 0, 0, fg(), &lv_font_montserrat_26);
+    lv_obj_align(callsign, LV_ALIGN_TOP_MID, 0, 69);
+    auto* codeLabel = label(dialog, code, 0, 0, highlight(), &lv_font_montserrat_36);
+    lv_obj_align(codeLabel, LV_ALIGN_TOP_MID, 0, 108);
+    auto* instructions = label(dialog,
+        "Auf der Reflektor-Website unter \"New User Request\"\n"
+        "\"T5 - SAULink Tab5\" auswaehlen.\n"
+        "Rufzeichen und vierstelligen Code eingeben.", 0, 0, fg());
+    lv_obj_set_style_text_align(instructions, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_align(instructions, LV_ALIGN_TOP_MID, 0, 173);
+
+    formParent = dialog;
+    button("Schliessen", 290, 268, 200, 48, [](lv_event_t* event) {
+        lv_obj_delete(static_cast<lv_obj_t*>(lv_event_get_user_data(event)));
+    }, overlay);
+    formParent = root;
+}
+
 void settings(unsigned index) {
     settingsProfile = index;
     settingsTaps = 0;
@@ -482,6 +555,7 @@ void settings(unsigned index) {
     draftPttToggle = pttToggle;
     reset(Settings, "Einstellungen");
     constexpr int left = 48, right = 672, width = 560;
+    constexpr int reflectorWidth = 272, reflectorRight = left + reflectorWidth + 16;
     constexpr auto* font = &lv_font_montserrat_26;
     button("Zurueck", 1056, 16, 196, 46, back);
     constexpr const char* names[SettingsTabCount] = {"Profile", "Tab5"};
@@ -506,17 +580,18 @@ void settings(unsigned index) {
     settingsPanel(652, "WLAN");
     button("WLAN suchen", 1030, 173, 202, 46, openWifiScan);
     label(formParent, "Profil", left, 225, muted());
-    profiles = dropdown("Profil 1\nProfil 2\nProfil 3\nProfil 4", index, left, 252, width);
+    profiles = dropdown("Profil 1\nProfil 2\nProfil 3\nProfil 4", index, left, 252, reflectorWidth);
+    button("Aktivierungscode", reflectorRight, 252, reflectorWidth, 46, showActivationCode);
     lv_obj_add_event_cb(profiles, loadDraft, LV_EVENT_VALUE_CHANGED, nullptr);
-    field(Host, "Serveradresse", draft.host.c_str(), left, 303, 253, false, false, 420);
-    field(Port, "TCP-Port", String(draft.port).c_str(), 488, 303, 5, false, true, 120);
-    field(Call, "Rufzeichen", draft.call.c_str(), left, 381, 32, false, false, 200);
-    field(Key, "AUTH_KEY", draft.key.c_str(), 268, 381, 128, true, false, 340);
-    field(Group, "Talkgroup", String(draft.tg).c_str(), left, 459, 10, false, true, 175);
-    field(Monitor, "Monitoring", draft.monitors.c_str(), 243, 459, 352, false, false, 365);
-    field(Sysop, "Sysop", draft.sysop.c_str(), left, 537, MaxSysopBytes, false, false, 200);
-    field(Description, "Beschreibung", draft.description.c_str(), 268, 537,
-          MaxDescriptionBytes, false, false, 340);
+    field(Host, "Serveradresse", draft.host.c_str(), left, 303, 253, false, false, reflectorWidth);
+    field(Port, "TCP-Port", String(draft.port).c_str(), reflectorRight, 303, 5, false, true, reflectorWidth);
+    field(Call, "Rufzeichen", draft.call.c_str(), left, 381, 32, false, false, reflectorWidth);
+    field(Key, "AUTH_KEY", draft.key.c_str(), reflectorRight, 381, 128, true, false, reflectorWidth);
+    field(Group, "Talkgroup", String(draft.tg).c_str(), left, 459, 10, false, true, reflectorWidth);
+    field(Monitor, "Monitoring", draft.monitors.c_str(), reflectorRight, 459, 352, false, false, reflectorWidth);
+    field(Sysop, "Sysop", draft.sysop.c_str(), left, 537, MaxSysopBytes, false, false, reflectorWidth);
+    field(Description, "Beschreibung", draft.description.c_str(), reflectorRight, 537,
+          MaxDescriptionBytes, false, false, reflectorWidth);
 
     field(Ssid, "SSID", draft.ssid.c_str(), right, 225, 32, false, false, width);
     field(Password, "WLAN-Passwort", draft.password.c_str(), right, 303, 64, true, false, width);

@@ -1,6 +1,18 @@
 # Prüfbericht · SAULink Tab5
 
-## Aktueller Stand v0.2.8
+## Aktueller Stand v0.3.1
+
+| Prüfung | Ergebnis |
+|---|---|
+| ESP32-P4-Build | Bestanden mit Arduino-ESP32 3.3.2. Programmspeicher 2.241.458 von 6.553.600 Bytes, statische globale Daten 69.704 Bytes. |
+| App und Erstinstallationsimage | ESP32-P4-App-Image, App-Offset `0x10000`, 16-MiB-Gesamtimage, SHA-256 und unveränderte Partitionstabelle gegen v0.3.0 geprüft. |
+| OTA | Versionsvergleich von v0.3.0 zu v0.3.1 und Auswertung des SHA-256-Eintrags mit der Firmware-Logik geprüft. |
+| Desktop-Oberfläche | Gleiche Breite der acht Reflector-Felder, fehlerhaftes Rufzeichen, Anzeigen und Schliessen des Dialogs sowie WLAN-Suche und PTT geprüft. |
+| SVXLink 24.02 | Host-Integrationstests für Reflector V2 und RemoteTrx 2.8 bestanden. |
+| Webformular | Sieben Fälle für Rufzeichen, Codeprüfung und Übergabe an einen Datenbank-Ersatz bestanden. |
+| Ausstehend | Update und Aktivierungscode am Tab5 sowie Anmeldung und Telegram-Versand am Live-Webserver. |
+
+## v0.2.8
 
 | Prüfung | Ergebnis |
 |---|---|

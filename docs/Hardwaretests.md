@@ -7,7 +7,7 @@
 
 ## Offener Test mit eingesetztem Akku
 
-v0.2.8 zeigt bei erkannt fehlendem Akku ein volles Batteriesymbol mit **USB**. Mit eingesetztem Akku im reinen Akkubetrieb und beim Laden über USB prüfen, ob Batteriesymbol und Prozentwert stabil erscheinen. Auch mit voll geladenem Akku prüfen. Nach erkannter Akku-Abwesenheit braucht die Firmware rund eine Minute plausibler Messwerte, bevor die Prozentanzeige zurückkehrt.
+Bei erkannt fehlendem Akku zeigt das Dashboard ein volles Batteriesymbol mit **USB**. Mit eingesetztem Akku im reinen Akkubetrieb und beim Laden über USB prüfen, ob Batteriesymbol und Prozentwert stabil erscheinen. Auch mit voll geladenem Akku prüfen. Nach erkannter Akku-Abwesenheit braucht die Firmware rund eine Minute plausibler Messwerte, bevor die Prozentanzeige zurückkehrt.
 
 ## Weitere Prüfpunkte für die Geräteabnahme
 
@@ -22,7 +22,7 @@ Die folgenden Punkte bilden den erweiterten Abnahmeplan. Das ESP32-P4-Buildsyste
 | RemoteTrx 2.8 | Mit realem NetUplink und OPUS RX/TX in beide Richtungen abhören. Touch-PTT, DTMF, TX-Nachlauf und Verhalten bei Verbindungsabbruch messen. |
 | Audio | Internes Mikrofon, Lautsprecher, Wiedergabe unter WLAN-Verlust, Umschalten von RX auf TX sowie Pegelregler prüfen. Sprachqualität, Clipping, Aussetzer und Ende-zu-Ende-Latenz dokumentieren. |
 | PTT | Touch loslassen, Taste verlassen, Seitenwechsel, 60-s-Limit und mechanisch prellenden Grove-Taster prüfen. Mit gehaltenem Taster WLAN und Server aus- und einschalten. |
-| OTA | Von v0.2.7 auf v0.2.8 aktualisieren und bei Bedarf Rücksprung und erneutes Upgrade prüfen. Profilpersistenz kontrollieren. Downloadfortschritt, abgeschaltete Hintergrundbeleuchtung beim Schreiben und Übergang beim Neustart auf beiden Displayrevisionen prüfen. Falsche Prüfsumme, fehlendes NTP, Zertifikatsfehler und Stromverlust beim Download prüfen. Neuen Bootfehler provozieren und Rollback der unveränderten Altpartition verifizieren. |
+| OTA | Von v0.3.0 auf v0.3.1 aktualisieren und bei Bedarf Rücksprung und erneutes Upgrade prüfen. Profilpersistenz kontrollieren. Downloadfortschritt, abgeschaltete Hintergrundbeleuchtung beim Schreiben und Übergang beim Neustart auf beiden Displayrevisionen prüfen. Falsche Prüfsumme, fehlendes NTP, Zertifikatsfehler und Stromverlust beim Download prüfen. Neuen Bootfehler provozieren und Rollback der unveränderten Altpartition verifizieren. |
 | Dauerbetrieb | 8 Stunden Empfangsbereitschaft und ca. 100 PTT-Wechsel. Heap/Stack, Jitter, Lautsprecher, Last Heard und Reconnect beobachten. |
 
 ## Bildschirmschoner ab v0.2.3
@@ -56,3 +56,11 @@ Die folgenden Punkte bilden den erweiterten Abnahmeplan. Das ESP32-P4-Buildsyste
 - Am Tab5 aus einem leeren WLAN-Profil und bei bestehender Verbindung suchen. Netzwerknamen, Verschlüsselung und ungefähre Signalstärke vergleichen.
 - Geschütztes Netz mit Passwort und offenes Netz auswählen. Prüfen, dass **OK** bzw. die Auswahl die Profilfelder füllt. **Abbrechen** soll die Felder erhalten.
 - Das ausgewählte Profil speichern, WLAN-Verbindung und Reflector prüfen und die Einstellungen erneut öffnen.
+
+## Tab5-Anmeldung ab v0.3.1
+
+- Nach dem OTA-Update unter **Einstellungen → Profile** die Feldbreiten und den Aktivierungscode-Dialog in Light und Dark prüfen.
+- Im Webformular ein OE-Rufzeichen mit **T5 – SAULink Tab5** anmelden. Den gültigen Code, einen ungültigen Code und einen Antrag mit anderem Verwendungszweck prüfen.
+- Prüfen, ob nach einem erfolgreichen Datenbankeintrag die Telegram-Nachricht mit dem vollständigen T5-Rufzeichen eingeht. Nach Freigabe die Reflector-Anmeldung testen.
+
+Der Test am Tab5 und der Versand über den Live-Webserver stehen noch aus.

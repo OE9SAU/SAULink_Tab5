@@ -5,7 +5,7 @@ Der Desktop-Build verwendet die gemeinsame LVGL-Oberfläche in einem SDL2-Fenste
 Unter Ubuntu 22.04 in WSL2 mit WSLg zuerst die Desktop-Werkzeuge installieren.
 
 ```bash
-sudo apt install build-essential cmake pkg-config libsdl2-dev git
+sudo apt install build-essential cmake pkg-config libsdl2-dev libssl-dev git
 ```
 
 Im Projektverzeichnis starten.
