@@ -1,8 +1,14 @@
 # SAULink Tab5 v0.3.1
 
-SVXLink Austria Entwicklungs-Firmware für M5Stack Tab5 (ESP32-P4, 16 MiB Flash, 32 MiB PSRAM, 1280 × 720) mit oder ohne Akku. Zielversion v1.0.0 folgt nach dem Geräte- und Abnahmetest.
+Ist eine Entwicklungs-Firmware für M5Stack Tab5 (ESP32-P4, 16 MiB Flash, 32 MiB PSRAM, 1280 × 720) mit oder ohne Akku.
 
 Das Tab5 empfängt und sendet Sprache über einen SVXReflector V2. Die Firmware verwendet das integrierte Mikrofon und den Lautsprecher, LVGL für Anzeige und Touch sowie Opus mit 16 kHz Mono und übernimmt das 2,4-GHz-WLAN.
+
+![SAULink Tab5](docs/images/TAB5_1.png)
+*Mit einem 3D gedruckten Ständer passt es in jeden Shack oder auf den Küchentisch.:-)*
+
+
+![Empfang einer überwachten Talkgroup im Bildschirmschoner](docs/images/screensaver-monitor-v0.2.5.png)
 
 ![Dashboard mit Clientanzahl und aktiver PTT-Taste](docs/images/dashboard-v0.2.9.png)
 
@@ -11,8 +17,6 @@ Das Tab5 empfängt und sendet Sprache über einen SVXReflector V2. Die Firmware 
 ![Reiter Tab5 mit PTT-Einstellung](docs/images/tab5-v0.2.10.png)
 
 *Dashboard und Tab5-Einstellungen im Dunkelmodus (1280 × 720, Beispieldaten).*
-
-![Empfang einer überwachten Talkgroup im Bildschirmschoner](docs/images/screensaver-monitor-v0.2.5.png)
 
 ## Installation
 
@@ -63,8 +67,3 @@ In **Einstellungen → Profile** dein OE-Rufzeichen eintragen und **Aktivierungs
 | `tests/` | Linux-Integrationstest gegen unveränderte SVXLink-Dienste der Version 24.02 |
 
 Im Build werden die exakt referenzierten Upstream-Quellen bezogen. Ihre jeweiligen Lizenztexte liegen in den Downstream-Checkouts. SVXLink wird für den Protokollvergleich und die Host-Tests separat ausgeführt.
-
-
-
-![SAULink Tab5](docs/images/TAB5_1.png)
-*Mit einem 3D gedruckten Ständer passt es in jeden Shack oder auf den Küchentisch.:-)*
