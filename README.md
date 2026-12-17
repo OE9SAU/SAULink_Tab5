@@ -25,7 +25,7 @@ Der Ordner [release](release/) enthält außerdem das Windows-Flashmenü.
 |---|---|
 | `SAULink-Tab5-v0.3.0-merged.bin` | Erstinstallation ab `0x0000`. Überschreibt vorhandene Einstellungen. |
 | `SAULink-Tab5-v0.3.0-app.bin` | App-Update ab `0x10000` bei vorhandenem SAULink-Layout mit aktivem `app0`. Erhält gespeicherte Profile. |
-| `SAULink-Flash.ps1` | Windows-Menü für Erstinstallation und Update. |
+| `SAULink-Flash.ps1` | Windows-Script für Erstinstallation und Update. |
 | `SHA256SUMS.txt` | SHA-256-Prüfsummen der veröffentlichten Firmwaredateien. |
 
 ## Dokumentation
