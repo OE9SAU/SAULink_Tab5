@@ -54,6 +54,13 @@ lv_obj_t* headerSubtitle;
 lv_obj_t* clientTitle;
 lv_obj_t* pttHint;
 lv_obj_t* wifiConnection;
+lv_obj_t* wifiDialog;
+lv_obj_t* wifiScanList;
+lv_obj_t* wifiScanStatus;
+lv_obj_t* wifiPasswordInput;
+bool scanPending;
+std::vector<app::WifiNetwork> scanNetworks;
+String selectedSsid;
 constexpr unsigned SettingsTabCount = 2;
 lv_obj_t* settingsTabs[SettingsTabCount];
 lv_obj_t* settingsPages[SettingsTabCount];
@@ -126,6 +133,7 @@ void reset(unsigned next, const char* title) {
     formParent = root;
     lv_obj_clean(root);
     saverOverlay = nullptr;
+    wifiDialog = nullptr;
     lv_display_trigger_activity(nullptr);
     keyboard = nullptr;
     feedback = nullptr;
@@ -307,6 +315,145 @@ void refreshWifiAddress() {
     lastWifiUpdate = lv_tick_get();
 }
 
+void closeWifiDialog() {
+    lv_obj_delete(wifiDialog);
+    wifiDialog = nullptr;
+    scanNetworks.clear();
+}
+
+void applyWifiSelection(const char* password) {
+    lv_textarea_set_text(fields[Ssid], selectedSsid.c_str());
+    lv_textarea_set_text(fields[Password], password);
+    closeWifiDialog();
+    message("WLAN uebernommen. Zum Sichern Speichern tippen.");
+}
+
+void confirmWifiPassword() {
+    const char* password = lv_textarea_get_text(wifiPasswordInput);
+    if (!*password || std::strlen(password) > 64) {
+        lv_obj_set_style_border_color(wifiPasswordInput, lv_color_hex(Red), 0);
+        lv_obj_set_style_border_width(wifiPasswordInput, 2, 0);
+        return;
+    }
+    applyWifiSelection(password);
+}
+
+void selectWifiNetwork(unsigned index) {
+    const auto& network = scanNetworks[index];
+    selectedSsid = network.ssid;
+    if (network.open) {
+        applyWifiSelection("");
+        return;
+    }
+    lv_obj_clean(wifiDialog);
+    lv_obj_set_style_bg_opa(wifiDialog, LV_OPA_70, 0);
+    auto* panel = lv_obj_create(wifiDialog);
+    boxStyle(panel, surface());
+    lv_obj_set_size(panel, 760, 285);
+    lv_obj_set_pos(panel, 260, 88);
+    lv_obj_remove_flag(panel, LV_OBJ_FLAG_SCROLLABLE);
+    label(panel, "WLAN-Passwort", 27, 26, fg(), &lv_font_montserrat_26);
+    auto* ssid = label(panel, selectedSsid.c_str(), 27, 75, muted());
+    lv_obj_set_width(ssid, 706);
+    lv_label_set_long_mode(ssid, LV_LABEL_LONG_DOT);
+    wifiPasswordInput = lv_textarea_create(panel);
+    lv_obj_set_pos(wifiPasswordInput, 27, 112);
+    lv_obj_set_size(wifiPasswordInput, 706, 54);
+    lv_textarea_set_one_line(wifiPasswordInput, true);
+    lv_textarea_set_password_mode(wifiPasswordInput, true);
+    lv_textarea_set_max_length(wifiPasswordInput, 64);
+    if (selectedSsid == value(Ssid))
+        lv_textarea_set_text(wifiPasswordInput, value(Password));
+    formParent = panel;
+    button("Abbrechen", 319, 199, 186, 53, [](lv_event_t*) { closeWifiDialog(); });
+    button("OK", 526, 199, 207, 53, [](lv_event_t*) { confirmWifiPassword(); });
+    formParent = root;
+    auto* inputKeyboard = lv_keyboard_create(wifiDialog);
+    lv_obj_set_size(inputKeyboard, 1280, 300);
+    lv_obj_align(inputKeyboard, LV_ALIGN_BOTTOM_MID, 0, 0);
+    lv_keyboard_set_textarea(inputKeyboard, wifiPasswordInput);
+    lv_obj_add_event_cb(inputKeyboard, [](lv_event_t* event) {
+        const auto code = lv_event_get_code(event);
+        if (code == LV_EVENT_READY) confirmWifiPassword();
+        if (code == LV_EVENT_CANCEL) closeWifiDialog();
+    }, LV_EVENT_ALL, nullptr);
+}
+
+void openWifiScan(lv_event_t*) {
+    if (!scanPending && !app::startWifiScan()) {
+        message("WLAN-Suche konnte nicht gestartet werden. Erneut versuchen.");
+        return;
+    }
+    scanPending = true;
+    if (keyboard) {
+        lv_keyboard_set_textarea(keyboard, nullptr);
+        lv_obj_add_flag(keyboard, LV_OBJ_FLAG_HIDDEN);
+    }
+    wifiDialog = lv_obj_create(root);
+    boxStyle(wifiDialog, 0x101923);
+    lv_obj_set_style_radius(wifiDialog, 0, 0);
+    lv_obj_set_style_bg_opa(wifiDialog, LV_OPA_TRANSP, 0);
+    lv_obj_set_size(wifiDialog, 1280, 720);
+    lv_obj_remove_flag(wifiDialog, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_add_flag(wifiDialog, LV_OBJ_FLAG_CLICKABLE);
+    auto* panel = lv_obj_create(wifiDialog);
+    boxStyle(panel, surface());
+    lv_obj_set_pos(panel, 652, 220);
+    lv_obj_set_size(panel, 600, 402);
+    lv_obj_remove_flag(panel, LV_OBJ_FLAG_SCROLLABLE);
+    wifiScanStatus = label(panel, "WLAN wird gesucht ...", 20, 18, fg(), &lv_font_montserrat_26);
+    wifiScanList = lv_obj_create(panel);
+    lv_obj_remove_style_all(wifiScanList);
+    lv_obj_set_pos(wifiScanList, 20, 60);
+    lv_obj_set_size(wifiScanList, 560, 260);
+    lv_obj_set_scroll_dir(wifiScanList, LV_DIR_VER);
+    formParent = panel;
+    button("Abbrechen", 20, 338, 180, 48, [](lv_event_t*) { closeWifiDialog(); });
+    formParent = root;
+}
+
+void refreshWifiScan() {
+    if (!scanPending) return;
+    const auto result = app::pollWifiScan(scanNetworks);
+    if (result == app::WifiScanState::Running) return;
+    scanPending = false;
+    if (!wifiDialog) {
+        scanNetworks.clear();
+        return;
+    }
+    if (result == app::WifiScanState::Failed || scanNetworks.empty()) {
+        lv_label_set_text(wifiScanStatus, result == app::WifiScanState::Failed
+            ? "WLAN-Suche fehlgeschlagen" : "Keine Netzwerke gefunden");
+        return;
+    }
+    lv_label_set_text(wifiScanStatus, "Verfuegbare Netzwerke");
+    std::stable_sort(scanNetworks.begin(), scanNetworks.end(), [](const auto& a, const auto& b) {
+        return a.signal > b.signal;
+    });
+    formParent = wifiScanList;
+    for (unsigned i = 0, row = 0; i < scanNetworks.size() && row < 32; ++i) {
+        const auto& network = scanNetworks[i];
+        const auto duplicate = std::find_if(scanNetworks.begin(), scanNetworks.begin() + i,
+            [&](const auto& previous) {
+                return previous.ssid == network.ssid && previous.open == network.open;
+            });
+        if (duplicate != scanNetworks.begin() + i) continue;
+        std::string displaySsid(network.ssid.c_str());
+        std::replace_if(displaySsid.begin(), displaySsid.end(),
+            [](unsigned char ch) { return ch < 32 || ch == 127; }, ' ');
+        const auto caption = displaySsid + "\n" + network.security + "   " +
+            std::to_string(network.signal) + " dBm";
+        auto* item = button(caption.c_str(), 0, row++ * 71, 548, 64, [](lv_event_t* event) {
+            selectWifiNetwork(reinterpret_cast<uintptr_t>(lv_event_get_user_data(event)));
+        }, reinterpret_cast<void*>(static_cast<uintptr_t>(i)), paletteDark ? 0x24374B : Accent);
+        auto* itemLabel = lv_obj_get_child(item, 0);
+        lv_obj_align(itemLabel, LV_ALIGN_LEFT_MID, 16, 0);
+        lv_obj_set_width(itemLabel, 516);
+        lv_label_set_long_mode(itemLabel, LV_LABEL_LONG_DOT);
+    }
+    formParent = root;
+}
+
 void selectSettingsTab(unsigned selected) {
     if (keyboard) {
         lv_keyboard_set_textarea(keyboard, nullptr);
@@ -357,6 +504,7 @@ void settings(unsigned index) {
     formParent = settingsPages[0];
     settingsPanel(28, "Reflector V2");
     settingsPanel(652, "WLAN");
+    button("WLAN suchen", 1030, 173, 202, 46, openWifiScan);
     label(formParent, "Profil", left, 225, muted());
     profiles = dropdown("Profil 1\nProfil 2\nProfil 3\nProfil 4", index, left, 252, width);
     lv_obj_add_event_cb(profiles, loadDraft, LV_EVENT_VALUE_CHANGED, nullptr);
@@ -939,6 +1087,7 @@ void refreshScreensaver(const Profile& profile, const Dashboard& data, bool tx) 
 }
 
 void refresh(const Profile& profile, const Dashboard& data, bool tx, bool usable, int battery) {
+    refreshWifiScan();
     if (page == Settings && lv_tick_elaps(lastWifiUpdate) >= 500) refreshWifiAddress();
     if (page != Home) return;
     refreshScreensaver(profile, data, tx);

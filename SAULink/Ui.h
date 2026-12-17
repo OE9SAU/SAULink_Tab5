@@ -52,6 +52,15 @@ inline constexpr uint8_t DefaultDisplayBrightness = 63;
 extern uint8_t displayBrightness;
 bool setDisplayBrightness(uint8_t percent, bool save);
 String wifiAddress();
+struct WifiNetwork {
+    String ssid;
+    const char* security;
+    int signal;
+    bool open;
+};
+enum class WifiScanState { Running, Complete, Failed };
+bool startWifiScan();
+WifiScanState pollWifiScan(std::vector<WifiNetwork>& networks);
 void toggleMute();
 void apply(unsigned index, const Profile& next);
 void selectTg(uint32_t group);

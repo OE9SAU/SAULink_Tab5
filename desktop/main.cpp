@@ -45,6 +45,11 @@ bool screenFlipped = false;
 bool setScreenRotation(bool flipped) { screenFlipped = flipped; return true; }
 uint8_t displayBrightness = DefaultDisplayBrightness;
 String wifiAddress() { return {}; }
+bool startWifiScan() { return true; }
+WifiScanState pollWifiScan(std::vector<WifiNetwork>& networks) {
+    networks = {{"Demo-WLAN", "WPA2", -43, false}, {"Demo-Gaeste", "Offen", -71, true}};
+    return WifiScanState::Complete;
+}
 bool setDisplayBrightness(uint8_t percent, bool save) {
     if (save) displayBrightness = percent;
     return true;

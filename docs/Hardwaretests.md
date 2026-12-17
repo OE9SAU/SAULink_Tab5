@@ -48,3 +48,9 @@ Die folgenden Punkte bilden den erweiterten Abnahmeplan. Das ESP32-P4-Buildsyste
 - PTT halten und loslassen. Danach im Umschaltmodus beim ersten Tipp senden und beim zweiten Tipp auf Empfang zurückkehren.
 - Während der Sendung Verbindungsabbruch, Seitenwechsel und 60-Sekunden-Limit prüfen. Zum erneuten Senden muss PTT erneut betätigt werden.
 - Clientzahl bei An- und Abmeldung, nach Abruf der Liste und nach Verlust der Verbindung prüfen.
+
+## WLAN-Suche ab v0.3.0
+
+- Am Tab5 aus einem leeren WLAN-Profil und bei bestehender Verbindung suchen. Netzwerknamen, Verschlüsselung und ungefähre Signalstärke vergleichen.
+- Geschütztes Netz mit Passwort und offenes Netz auswählen. Prüfen, dass **OK** bzw. die Auswahl die Profilfelder füllt. **Abbrechen** soll die Felder erhalten.
+- Das ausgewählte Profil speichern, WLAN-Verbindung und Reflector prüfen und die Einstellungen erneut öffnen.

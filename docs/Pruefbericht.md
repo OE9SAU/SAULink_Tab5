@@ -90,3 +90,11 @@ ESP32-P4-Build mit Arduino-ESP32 3.3.2 erfolgreich. Die App passt in den vorhand
 Der Desktop-Test bestätigte beide Registerkarten, die gemeinsame Anzeige von Reflector und WLAN sowie die Übernahme von Änderungen nach einem Reiterwechsel.
 
 Die Geräteprüfung für PTT-Umschalten und die Akkuanzeige mit eingesetztem Akku steht aus.
+
+## v0.3.0
+
+ESP32-P4-Build mit Arduino-ESP32 3.3.2 erfolgreich. Die App passt in den vorhandenen OTA-Slot. Partitionstabelle und App-Offset wurden gegen v0.2.10 geprüft.
+
+Der Desktop-Test mit Beispielnetzen bestätigte Netzwerkliste, Passworteingabe, Abbrechen, offenes WLAN und Speichern des Profils.
+
+Die WLAN-Suche und Verbindung mit echten Netzen stehen am Tab5 zum Test aus.

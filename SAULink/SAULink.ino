@@ -26,6 +26,7 @@ constexpr uint32_t WifiStartupMarker = 0x5344494f;
 RTC_NOINIT_ATTR uint32_t wifiStartup;
 bool wifiEnabled = false;
 bool wifiRequested = false;
+bool wifiScanning = false;
 uint32_t monitorPttDeadline = 0;
 constexpr int ExternalPttPin = 53;
 constexpr uint32_t MaxTxDuration = 60000;
@@ -53,6 +54,18 @@ std::atomic<bool> releaseLoaded{false};
 std::vector<String> releaseVersions;
 const char* releaseError = nullptr;
 constexpr uint32_t StartupLogoMinMs = 2600;
+bool enableWifi() {
+    if (!wifiEnabled) {
+        puts("SAULink: WLAN SDIO CLK=12 CMD=13 D0=11 D1=10 D2=9 D3=8 RST=15");
+        wifiEnabled = WiFi.setPins(12, 13, 11, 10, 9, 8, 15) && WiFi.mode(WIFI_STA);
+        if (wifiEnabled) {
+            WiFi.setAutoReconnect(true);
+            WiFi.setSleep(false);
+        }
+    }
+    return wifiEnabled;
+}
+
 }
 
 namespace app {
@@ -91,6 +104,43 @@ String wifiAddress() {
     if (!wifiEnabled || WiFi.status() != WL_CONNECTED) return {};
     const auto ip = WiFi.localIP();
     return ip == IPAddress(0, 0, 0, 0) ? String() : ip.toString();
+}
+
+bool startWifiScan() {
+    if (wifiRequested || wifiScanning || otaBusy.load()) return false;
+    if (!wifiEnabled) {
+        wifiStartup = WifiStartupMarker;
+        const bool enabled = enableWifi();
+        wifiStartup = 0;
+        if (!enabled) return false;
+    }
+    wifiScanning = WiFi.scanNetworks(true, false, false, 120) == WIFI_SCAN_RUNNING;
+    return wifiScanning;
+}
+
+WifiScanState pollWifiScan(std::vector<WifiNetwork>& networks) {
+    const int count = WiFi.scanComplete();
+    if (count == WIFI_SCAN_RUNNING) return WifiScanState::Running;
+    wifiScanning = false;
+    for (int i = 0; i < count && i < 256; ++i) {
+        const auto ssid = WiFi.SSID(i);
+        if (!ssid.length()) continue;
+        const auto auth = WiFi.encryptionType(i);
+        const char* security = "Geschuetzt";
+        switch (auth) {
+            case WIFI_AUTH_OPEN: security = "Offen"; break;
+            case WIFI_AUTH_WEP: security = "WEP"; break;
+            case WIFI_AUTH_WPA_PSK: security = "WPA"; break;
+            case WIFI_AUTH_WPA2_PSK: security = "WPA2"; break;
+            case WIFI_AUTH_WPA_WPA2_PSK: security = "WPA/WPA2"; break;
+            case WIFI_AUTH_WPA3_PSK: security = "WPA3"; break;
+            case WIFI_AUTH_WPA2_WPA3_PSK: security = "WPA2/WPA3"; break;
+            default: break;
+        }
+        networks.push_back({ssid, security, WiFi.RSSI(i), auth == WIFI_AUTH_OPEN});
+    }
+    WiFi.scanDelete();
+    return count >= 0 ? WifiScanState::Complete : WifiScanState::Failed;
 }
 
 void applyAudioTuning() {
@@ -394,17 +444,10 @@ void loop() {
         if (audioOk) confirmRunningImage();
     }
 
-    if (wifiRequested) {
+    if (wifiRequested && !wifiScanning) {
         wifiRequested = false;
         wifiStartup = WifiStartupMarker;
-        if (!wifiEnabled) {
-            puts("SAULink: WLAN SDIO CLK=12 CMD=13 D0=11 D1=10 D2=9 D3=8 RST=15");
-            wifiEnabled = WiFi.setPins(12, 13, 11, 10, 9, 8, 15) && WiFi.mode(WIFI_STA);
-            if (wifiEnabled) {
-                WiFi.setAutoReconnect(true);
-                WiFi.setSleep(false);
-            }
-        }
+        enableWifi();
         if (wifiEnabled) {
             WiFi.disconnect();
             WiFi.begin(app::profile.ssid.c_str(), app::profile.password.c_str());
@@ -423,7 +466,7 @@ void loop() {
         configTzTime("CET-1CEST,M3.5.0,M10.5.0/3", "pool.ntp.org", "time.cloudflare.com");
     }
     sawWifi = wifi;
-    if (wifiEnabled && !wifi && app::profile.ssid.length() && millis() - wifiRetry >= 15000) {
+    if (wifiEnabled && !wifi && !wifiScanning && app::profile.ssid.length() && millis() - wifiRetry >= 15000) {
         wifiRetry = millis();
         WiFi.reconnect();
     }

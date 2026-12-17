@@ -1,5 +1,9 @@
 # Versionshistorie
 
+## v0.3.0
+
+**WLAN suchen** im Reiter **Profile** zeigt gefundene Netze mit Verschlüsselung und Signalstärke. Die Auswahl eines geschützten Netzes öffnet die Passworteingabe. **OK** übernimmt die Eingaben in das Formular. **Speichern** sichert das ausgewählte Profil und verbindet bei geänderten WLAN-Daten neu.
+
 ## v0.2.10
 
 Der Reiter **Profile** zeigt für das gewählte Profil links Reflector V2 und rechts WLAN. Die geräteweiten Einstellungen stehen im eigenen Reiter **Tab5**.

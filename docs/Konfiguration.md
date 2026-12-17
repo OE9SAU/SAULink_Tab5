@@ -6,6 +6,14 @@ Unter **Einstellungen → Profile** eines von vier Profilen wählen. Links stehe
 
 Mit **Speichern** wird das Profil aktiv. Ein Wechsel der Profilnummer im Einstellungsformular lädt den gespeicherten Inhalt und verwirft offene Änderungen im bisherigen Formular. Rufzeichen werden in Grossbuchstaben gespeichert. Light/Dark, Lautstärke, Mikrofonpegel und externe PTT gelten je Profil. Die ESP32-NVS speichert die Zugangsdaten lokal. Dieses Entwicklungsimage verwendet keine NVS-Verschlüsselung.
 
+### WLAN suchen
+
+1. Im Reiter **Profile** oben rechts auf **WLAN suchen** tippen. Die Liste zeigt SSID, Verschlüsselung und Signalstärke in dBm.
+2. Das gewünschte Netz antippen. Bei einem geschützten Netz das Passwort eingeben und mit **OK** in das Formular übernehmen. Bei einem offenen Netz übernimmt die Firmware die SSID direkt und leert das Passwortfeld.
+3. In der Profilübersicht **Speichern** antippen. Dadurch werden WLAN- und Reflector-Einstellungen zusammen gespeichert. Geänderte WLAN-Daten lösen eine neue Verbindung aus.
+
+Bis zum Speichern zeigt der Verbindungsstatus die aktuelle Geräteverbindung. **Abbrechen** schließt die Suche oder Passworteingabe und verwirft deren Auswahl.
+
 ## SVXReflector V2
 
 - **Reflector V2** wählen. Standardport `5300` für TCP und UDP verwenden oder den vom Betreiber genannten Port eintragen.
@@ -55,7 +63,7 @@ Unter **Einstellungen → Tab5** wählst du die Display-Drehung **0°** oder **1
 
 ## OTA direkt von GitHub
 
-Im Dashboard **OTA → GitHub-Versionen** öffnen. Die Auswahl zeigt veröffentlichte reguläre Releases von `OE9SAU/SAULink_Tab5`. Für v0.2.10 die Version auswählen, **Version prüfen** und dann **Update starten** antippen. WLAN und eine per NTP synchronisierte Uhr sind erforderlich. Die Firmware prüft TLS, SHA-256 und das ESP32-P4-App-Image. Bei Erfolg schreibt sie in den inaktiven App-Slot und startet neu. Die NVS-Profile bleiben erhalten.
+Im Dashboard **OTA → GitHub-Versionen** öffnen. Die Auswahl zeigt veröffentlichte reguläre Releases von `OE9SAU/SAULink_Tab5`. Für v0.3.0 die Version auswählen, **Version prüfen** und dann **Update starten** antippen. WLAN und eine per NTP synchronisierte Uhr sind erforderlich. Die Firmware prüft TLS, SHA-256 und das ESP32-P4-App-Image. Bei Erfolg schreibt sie in den inaktiven App-Slot und startet neu. Die NVS-Profile bleiben erhalten.
 
 Für **Manuell installieren** die direkte HTTPS-URL der App-BIN und deren SHA-256 eintragen. Bei der offiziellen SAULink-URL mit Release-Tag und Standarddateinamen darf das SHA-Feld leer bleiben. Dann liest die Firmware den Hash aus der zugehörigen `SHA256SUMS.txt`. Der Server muss die Dateilänge per `Content-Length` angeben.
 
