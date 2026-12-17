@@ -73,7 +73,7 @@ Für den Webserver gehören die angepassten Dateien `index.php` und `aufnahme_sv
 
 ## OTA direkt von GitHub
 
-Im Dashboard **OTA → GitHub-Versionen** öffnen. Die Auswahl zeigt veröffentlichte reguläre Releases von `OE9SAU/SAULink_Tab5`. Für v0.3.1 die Version auswählen, **Version prüfen** und dann **Update starten** antippen. WLAN und eine per NTP synchronisierte Uhr sind erforderlich. Die Firmware prüft TLS, SHA-256 und das ESP32-P4-App-Image. Bei Erfolg schreibt sie in den inaktiven App-Slot und startet neu. Die NVS-Profile bleiben erhalten.
+Im Dashboard **OTA → GitHub-Versionen** öffnen. Die Auswahl zeigt veröffentlichte reguläre Releases von `OE9SAU/SAULink_Tab5`. Für v0.3.2 die Version auswählen, **Version prüfen** und dann **Update starten** antippen. WLAN und eine per NTP synchronisierte Uhr sind erforderlich. Die Firmware prüft TLS, SHA-256 und das ESP32-P4-App-Image. Bei Erfolg schreibt sie in den inaktiven App-Slot und startet neu. Die NVS-Profile bleiben erhalten.
 
 Für **Manuell installieren** die direkte HTTPS-URL der App-BIN und deren SHA-256 eintragen. Bei der offiziellen SAULink-URL mit Release-Tag und Standarddateinamen darf das SHA-Feld leer bleiben. Dann liest die Firmware den Hash aus der zugehörigen `SHA256SUMS.txt`. Der Server muss die Dateilänge per `Content-Length` angeben.
 

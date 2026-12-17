@@ -2,7 +2,7 @@
 
 Benötigt werden ein **M5Stack Tab5 mit 16 MiB Flash**, ein USB-C-Datenkabel, Python 3 und PowerShell. Der Erstflash mit dem zusammengeführten Image überschreibt die bisherige ESP32-P4-Firmware samt Partitionstabelle, OTA-Metadaten und NVS. Vorhandene Einstellungen und Dateien sichern. Der ESP32-C6-WLAN-Koprozessor behält seine Firmware.
 
-Bei installiertem SAULink ist **OTA → GitHub-Versionen → v0.3.1** der reguläre Updateweg. Für die USB-Installation gibt es die BIN-Dateien im Release und das Flashmenü im getaggten Quellarchiv. [GitHub-Release v0.3.1](https://github.com/OE9SAU/SAULink_Tab5/releases/tag/SAULink_Tab5_v0.3.1)
+Bei installiertem SAULink ist **OTA → GitHub-Versionen → v0.3.2** der reguläre Updateweg. Für die USB-Installation gibt es die BIN-Dateien im Release und das Flashmenü im getaggten Quellarchiv. [GitHub-Release v0.3.2](https://github.com/OE9SAU/SAULink_Tab5/releases/tag/SAULink_Tab5_v0.3.2)
 
 ## Flashmenü
 
@@ -23,7 +23,7 @@ PowerShell im Ordner mit der BIN und `SHA256SUMS.txt` öffnen.
 
 ```powershell
 py -m pip install esptool==5.1.0
-Get-FileHash -Algorithm SHA256 .\SAULink-Tab5-v0.3.1-merged.bin
+Get-FileHash -Algorithm SHA256 .\SAULink-Tab5-v0.3.2-merged.bin
 ```
 
 Den Hash mit `SHA256SUMS.txt` vergleichen. Für vorbefüllte Profile wäre ein separates Provisioning nötig. Das Release-Image verwendet leere WLAN- und Zugangsdaten.
@@ -36,7 +36,7 @@ Den Hash mit `SHA256SUMS.txt` vergleichen. Für vorbefüllte Profile wäre ein s
 
 ```powershell
 py -m esptool --chip esp32p4 --port COM7 flash-id
-py -m esptool --chip esp32p4 --port COM7 --baud 460800 write-flash 0x0 .\SAULink-Tab5-v0.3.1-merged.bin
+py -m esptool --chip esp32p4 --port COM7 --baud 460800 write-flash 0x0 .\SAULink-Tab5-v0.3.2-merged.bin
 ```
 
 Falls die Übertragung bei 460800 Baud Fehler meldet, mit `--baud 115200` wiederholen. Nach erfolgreicher Überprüfung durch Esptool das Tab5 neu starten, falls es im Downloadmodus bleibt. Im Hauptbildschirm erscheint **Profil konfigurieren**. Anweisungen des Herstellers zum Downloadmodus stehen auf der Produktseite. [M5Stack Tab5](https://docs.m5stack.com/en/products/sku/k145)

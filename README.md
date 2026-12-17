@@ -1,4 +1,4 @@
-# SAULink Tab5 v0.3.1
+# SAULink Tab5 v0.3.2
 
 Ist eine Entwicklungs-Firmware für M5Stack Tab5 (ESP32-P4, 16 MiB Flash, 32 MiB PSRAM, 1280 × 720) mit oder ohne Akku.
 
@@ -20,15 +20,15 @@ Das Tab5 empfängt und sendet Sprache über einen SVXReflector V2. Die Firmware 
 
 ## Installation
 
-Für die Erstinstallation oder einen manuellen Download stehen die BIN-Dateien im GitHub-Release bereit. [SAULink Tab5 v0.3.1](https://github.com/OE9SAU/SAULink_Tab5/releases/tag/SAULink_Tab5_v0.3.1)
+Für die Erstinstallation oder einen manuellen Download stehen die BIN-Dateien im GitHub-Release bereit. [SAULink Tab5 v0.3.2](https://github.com/OE9SAU/SAULink_Tab5/releases/tag/SAULink_Tab5_v0.3.2)
 Danach kann einfach im Menü **OTA** die gewünschte FW-Version installiert werden. Die gespeicherten Einstellungen bleiben erhalten.
 
 Der Ordner [release](release/) enthält außerdem das Windows-Flashmenü.
 
 | Datei | Einsatz |
 |---|---|
-| `SAULink-Tab5-v0.3.1-merged.bin` | Erstinstallation ab `0x0000`. Überschreibt vorhandene Einstellungen. |
-| `SAULink-Tab5-v0.3.1-app.bin` | App-Update ab `0x10000` bei vorhandenem SAULink-Layout mit aktivem `app0`. Erhält gespeicherte Profile. |
+| `SAULink-Tab5-v0.3.2-merged.bin` | Erstinstallation ab `0x0000`. Überschreibt vorhandene Einstellungen. |
+| `SAULink-Tab5-v0.3.2-app.bin` | App-Update ab `0x10000` bei vorhandenem SAULink-Layout mit aktivem `app0`. Erhält gespeicherte Profile. |
 | `SAULink-Flash.ps1` | Windows-Script für Erstinstallation und Update. |
 | `SHA256SUMS.txt` | SHA-256-Prüfsummen der veröffentlichten Firmwaredateien. |
 

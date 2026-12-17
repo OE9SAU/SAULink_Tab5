@@ -1,6 +1,13 @@
 # Prüfbericht · SAULink Tab5
 
-## Aktueller Stand v0.3.1
+## Aktueller Stand v0.3.2
+
+- **ESP32-P4-Build:** Arduino-ESP32 3.3.2, 2.241.746 Bytes Programmspeicher, 69.712 Bytes statische globale Daten.
+- **WLAN-Logik:** Simulierter WLAN-Treiber prüfte Start ohne Verbindung, Wiederholungsversuch, Scan bei bestehender Verbindung und Wiederherstellung des automatischen Reconnects nach Erfolg und Fehler.
+- **OTA-Paket:** App-Header, SHA-256, Versionsvergleich, App-Offset und unveränderte Partitionstabelle gegenüber v0.3.1 geprüft.
+- **Hardware:** WLAN-Suche ohne aktive Verbindung und OTA-Installation am Tab5 stehen zum Test aus.
+
+## v0.3.1
 
 | Prüfung | Ergebnis |
 |---|---|

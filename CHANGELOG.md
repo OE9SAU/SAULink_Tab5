@@ -1,5 +1,10 @@
 # Versionshistorie
 
+## v0.3.2
+
+- WLAN-Suche unterbricht einen noch laufenden Verbindungsversuch und erhält Vorrang vor dem automatischen Wiederverbinden. Eine bestehende WLAN-Verbindung bleibt während der Suche aktiv.
+- Vorübergehende Scan-Startfehler werden automatisch erneut versucht.
+
 ## v0.3.1
 
 - Neuer Dialog für den vierstelligen Aktivierungscode zur Tab5-Anmeldung auf der Reflektor-Website.

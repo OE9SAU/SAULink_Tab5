@@ -16,6 +16,7 @@
 #include <atomic>
 #include <esp_attr.h>
 #include <esp_system.h>
+#include <esp_wifi.h>
 #include <cstdio>
 
 // Opus SILK uses stack scratch space during TX.
@@ -27,6 +28,11 @@ RTC_NOINIT_ATTR uint32_t wifiStartup;
 bool wifiEnabled = false;
 bool wifiRequested = false;
 bool wifiScanning = false;
+bool wifiScanStarted = false, wifiScanAutoReconnect = false;
+unsigned wifiScanAttempts = 0;
+uint32_t wifiScanAttemptAt = 0;
+constexpr unsigned WifiScanMaxAttempts = 4;
+constexpr uint32_t WifiScanRetryMs = 150;
 uint32_t monitorPttDeadline = 0;
 constexpr int ExternalPttPin = 53;
 constexpr uint32_t MaxTxDuration = 60000;
@@ -107,21 +113,39 @@ String wifiAddress() {
 }
 
 bool startWifiScan() {
-    if (wifiRequested || wifiScanning || otaBusy.load()) return false;
+    if (wifiScanning || otaBusy.load()) return false;
     if (!wifiEnabled) {
         wifiStartup = WifiStartupMarker;
         const bool enabled = enableWifi();
         wifiStartup = 0;
         if (!enabled) return false;
     }
-    wifiScanning = WiFi.scanNetworks(true, false, false, 120) == WIFI_SCAN_RUNNING;
-    return wifiScanning;
+    wifiScanAutoReconnect = WiFi.getAutoReconnect();
+    WiFi.setAutoReconnect(false);
+    wifiScanning = true;
+    wifiScanStarted = false;
+    wifiScanAttempts = 0;
+    wifiScanAttemptAt = millis() - WifiScanRetryMs;
+    return true;
 }
 
 WifiScanState pollWifiScan(std::vector<WifiNetwork>& networks) {
-    const int count = WiFi.scanComplete();
-    if (count == WIFI_SCAN_RUNNING) return WifiScanState::Running;
-    wifiScanning = false;
+    if (!wifiScanning) return WifiScanState::Failed;
+    int count = WIFI_SCAN_FAILED;
+    if (!wifiScanStarted) {
+        const auto now = millis();
+        if (now - wifiScanAttemptAt < WifiScanRetryMs) return WifiScanState::Running;
+        wifiScanAttemptAt = now;
+        // Arduino disconnect() skips the driver call before layer-2 association.
+        // Cancel an in-flight connection while keeping an existing association.
+        if (!WiFi.STA.connected()) esp_wifi_disconnect();
+        wifiScanStarted = WiFi.scanNetworks(true, false, false, 120) == WIFI_SCAN_RUNNING;
+        if (wifiScanStarted || ++wifiScanAttempts < WifiScanMaxAttempts) return WifiScanState::Running;
+        puts("SAULink: WLAN-Suche konnte nicht gestartet werden");
+    } else {
+        count = WiFi.scanComplete();
+        if (count == WIFI_SCAN_RUNNING) return WifiScanState::Running;
+    }
     for (int i = 0; i < count && i < 256; ++i) {
         const auto ssid = WiFi.SSID(i);
         if (!ssid.length()) continue;
@@ -140,6 +164,8 @@ WifiScanState pollWifiScan(std::vector<WifiNetwork>& networks) {
         networks.push_back({ssid, security, WiFi.RSSI(i), auth == WIFI_AUTH_OPEN});
     }
     WiFi.scanDelete();
+    WiFi.setAutoReconnect(wifiScanAutoReconnect);
+    wifiScanning = false;
     return count >= 0 ? WifiScanState::Complete : WifiScanState::Failed;
 }
 

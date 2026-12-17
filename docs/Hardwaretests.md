@@ -64,3 +64,7 @@ Die folgenden Punkte bilden den erweiterten Abnahmeplan. Das ESP32-P4-Buildsyste
 - Prüfen, ob nach einem erfolgreichen Datenbankeintrag die Telegram-Nachricht mit dem vollständigen T5-Rufzeichen eingeht. Nach Freigabe die Reflector-Anmeldung testen.
 
 Der Test am Tab5 und der Versand über den Live-Webserver stehen noch aus.
+
+## WLAN-Suche ohne Verbindung ab v0.3.2
+
+Die Suche in v0.3.1 wurde bei bestehender Verbindung am Tab5 bestätigt. Die Abnahme des Fixes ohne WLAN-Verbindung steht aus. [Prüffolge](WLAN-Test.md#wlan-suche-ohne-verbindung)
