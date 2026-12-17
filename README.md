@@ -2,13 +2,6 @@
 
 SVXLink Austria Entwicklungs-Firmware für M5Stack Tab5 (ESP32-P4, 16 MiB Flash, 32 MiB PSRAM, 1280 × 720) mit oder ohne Akku. Zielversion v1.0.0 folgt nach dem Geräte- und Abnahmetest.
 
-Bezugsquellen:
-
-https://botland.de/m5stack-controller/26737-tab5-iot-entwicklermodul-esp32-p4nrw32-und-esp32-c6-mini-1u-m5stack-c145-6972934175885.html
-
-https://www.berrybase.at/m5stack-tab5-iot-kit-esp32-p4-wi-fi-6-5-punkt-touch-2mp-kamera-usb-a-c-rs-485-ohne-akku
-
-
 Das Tab5 empfängt und sendet Sprache über einen SVXReflector V2. Die Firmware verwendet das integrierte Mikrofon und den Lautsprecher, LVGL für Anzeige und Touch sowie Opus mit 16 kHz Mono und übernimmt das 2,4-GHz-WLAN.
 
 ![Dashboard mit Clientanzahl und aktiver PTT-Taste](docs/images/dashboard-v0.2.9.png)
