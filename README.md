@@ -42,7 +42,6 @@ Der Ordner [release](release/) enthält außerdem das Windows-Flashmenü.
 | [WLAN-Test am Tab5](docs/WLAN-Test.md) | Verbindungsprüfung und serielles Log |
 | [Bildschirmschoner](docs/Bildschirmschoner-Entwurf.md) | Aktuelles Verhalten und frühere Entwürfe |
 
-Reflector V2 einschließlich NodeInfo wurde am Tab5 geprüft. Ebenfalls geprüft sind das Speichern normaler Einstellungen bei laufender Verbindung und deren Neuaufbau beim Profilwechsel. Der gezielte Test der Akkuanzeige mit eingesetztem Akku steht aus. [Hardwaretests](docs/Hardwaretests.md)
 
 ## Quellcode
 
