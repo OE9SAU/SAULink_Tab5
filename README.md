@@ -16,7 +16,8 @@ Das Tab5 empfängt und sendet Sprache über einen SVXReflector V2. Die Firmware 
 
 ## Installation
 
-Bei schon installiertem SAULink Tab5 **OTA → GitHub-Versionen → v0.3.0 → Version prüfen → Update starten** wählen. Das OTA-Update erhält die gespeicherten Einstellungen und lädt die SHA-256-Prüfsumme automatisch. Für die Erstinstallation und den manuellen Download stehen die BIN-Dateien im GitHub-Release bereit. [SAULink Tab5 v0.3.0](https://github.com/OE9SAU/SAULink_Tab5/releases/tag/SAULink_Tab5_v0.3.0)
+Für die Erstinstallation oder einen manuellen Download stehen die BIN-Dateien im GitHub-Release bereit. [SAULink Tab5 v0.3.0](https://github.com/OE9SAU/SAULink_Tab5/releases/tag/SAULink_Tab5_v0.3.0)
+Danach kann einfach im Menü **OTA → GitHub-Versionen → v0.3.0 → Version prüfen → Update starten** die gewünschte Version installiert werden. Die gespeicherten Einstellungen bleiben erhalten.
 
 Der Ordner [release](release/) enthält außerdem das Windows-Flashmenü.
 
